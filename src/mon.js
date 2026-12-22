@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from './textures.js';
+import { construeixEdificis } from './edificis.js';
 
 const PB = 3.8;      // alçada de la planta baixa
 const PIS = 3.2;     // alçada de cada pis
@@ -176,7 +177,6 @@ export function construeixBarri(dades, escena) {
   const [X0, X1, Z0, Z1] = dades.lim;
 
   // --- Materials ---
-  const facanes = T.texturesFacana().map(t => new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughness: 0.92, normalScale: new THREE.Vector2(0.9, 0.9) }));
   const mPB = new THREE.MeshStandardMaterial({ map: T.texturaPlantaBaixa(), roughness: 0.8 });
   const pedra = T.texturaPedra();
   const mPedra = new THREE.MeshStandardMaterial({ map: pedra.map, normalMap: pedra.normalMap, roughness: 0.95, normalScale: new THREE.Vector2(1.2, 1.2) });
@@ -226,37 +226,11 @@ export function construeixBarri(dades, escena) {
   }
   malla(gCar, mAsfalt); malla(gCarSense, mAsfaltSense); malla(gPeat, mLlambordes); malla(gCami, mSaulo); malla(gBici, mCarrilBici);
 
-  // --- Edificis ---
-  const perMaterial = facanes.map(() => []), gPB = [], gPedra = [], gTerrat = [], gTeula = [];
-  const edificis = [];
-  for (const b of dades.b) {
-    const p = b.p;
-    if (Math.abs(areaSignada(p)) < 4) continue;
-    const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cz = p.reduce((s, q) => s + q[1], 0) / p.length;
-    edificis.push({ p, h: b.h, cx, cz, n: b.n });
-    if (!b.part) col.afegeixPoligon(p);
-    if (b.k === 'pedra') {
-      gPedra.push(parets(p, 0, b.h, 2.4, 2.4, false));
-      if (b.h > 30) { // campanar: teulada piramidal
-        const s = new THREE.ConeGeometry(Math.sqrt(Math.abs(areaSignada(p))) * 0.62, 5, 4); s.rotateY(Math.PI / 4); s.translate(cx, b.h + 2.5, cz); gTeula.push(s);
-      }
-      gTeula.push(tapa(p, b.h, 4));
-      continue;
-    }
-    const mat = b.s % facanes.length;
-    if (b.h > PB + 0.5) perMaterial[mat].push(parets(p, PB, b.h, TRAM, PIS, true));
-    gPB.push(plantaBaixa(p, b.s + 1));
-    const vell = cx < -60 && Math.abs(areaSignada(p)) < 400;
-    (vell ? gTeula : gTerrat).push(tapa(p, b.h, 4));
-    // ampit del terrat
-    if (!vell) perMaterial[(mat + 2) % facanes.length].push(parets(p, b.h, b.h + 0.9, 40, 40, true));
-  }
-  const mEdi = [];
-  perMaterial.forEach((gs, i) => { const m = malla(gs, facanes[i]); if (m) { m.castShadow = true; mEdi.push(m); } });
-  for (const [gs, m] of [[gPB, mPB], [gPedra, mPedra], [gTerrat, mTerrat], [gTeula, mTeula]]) {
-    const ms = malla(gs.map(g => (g.attributes.uv ? g : (g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)), g))), m);
-    if (ms) ms.castShadow = true;
-  }
+  // --- Edificis (vegeu edificis.js) ---
+  const edificis = construeixEdificis(dades.b, {
+    grup, col, tPlantaBaixa: mPB.map,
+    materials: { pedra: { map: pedra.map, normalMap: pedra.normalMap }, teula: { map: mTeula.map }, terrat: { map: mTerrat.map } },
+  });
 
   // --- Arbres (plàtans): instanciats ---
   const arbres = dades.t.filter(([x, z]) => !col.dins(x, z));
@@ -342,9 +316,9 @@ export function construeixBarri(dades, escena) {
     if (!millor || usats.some(u => Math.hypot(u[0] - millor.q[0], u[1] - millor.q[1]) < 3.2)) continue;
     usats.push(millor.q);
     const { a, b } = millor, dx = (b[0] - a[0]) / millor.l, dz = (b[1] - a[1]) / millor.l;
-    const nx = dz, nz = -dx;   // normal exterior
+    const nx = -dz, nz = dx;   // normal exterior
     const w = Math.min(3.4, millor.l - 0.4);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 96 / 512), new THREE.MeshStandardMaterial({ map: T.texturaRetol(poi.e, poi.k), roughness: 0.6 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 96 / 512), new THREE.MeshStandardMaterial({ map: T.texturaRetol(poi.e, poi.k, poi.n), roughness: 0.6 }));
     m.position.set(millor.q[0] + nx * 0.06, PB - 0.32, millor.q[1] + nz * 0.06);
     m.rotation.y = Math.atan2(nx, nz);
     grup.add(m);

@@ -6,6 +6,7 @@ import { carregaModels, Persona, Vianant } from './personatges.js';
 import { GossosAmbAmo, Converses, Fira, Music, SALUTACIONS } from './vida.js';
 import { Embolics } from './embolics.js';
 import { Multijugador, servidorDisponible } from './multijugador.js';
+import { fites } from './fites.js';
 import { Transit, NomsCarrers, llumsNadal, arbreNadal, terrasses, Coloms, monestir, So } from './ambient.js';
 
 const $ = (id) => document.getElementById(id);
@@ -444,6 +445,22 @@ function pintaMinimapa() {
   x.save(); x.translate(W / 2, H / 2); x.rotate(yaw - jugador.rumb);
   x.fillStyle = '#e63946'; x.beginPath(); x.moveTo(0, -9); x.lineTo(6, 6); x.lineTo(0, 3); x.lineTo(-6, 6); x.closePath(); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
   x.restore();
+  // llocs coneguts: punt granat i nom, per orientar-se
+  if (fites.llocs) {
+    x.save(); x.beginPath(); x.arc(W / 2, H / 2, W / 2 - 4, 0, Math.PI * 2); x.clip();
+    x.font = '700 9px "Mona Sans", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'top'; x.lineJoin = 'round';
+    const c = Math.cos(yaw - Math.PI), sn = Math.sin(yaw - Math.PI), s = escalaMapa;
+    for (const l of fites.llocs) {
+      if (/^Plaça/.test(l.n)) continue;
+      const ex = (l.x - jugador.x) * s, ez = (l.z - jugador.z) * s;
+      const vx = W / 2 + ex * c - ez * sn, vy = H / 2 + ex * sn + ez * c;
+      if (Math.hypot(vx - W / 2, vy - H / 2) > W / 2 - 10) continue;
+      x.fillStyle = '#7d1f1a'; x.beginPath(); x.rect(vx - 3, vy - 3, 6, 6); x.fill();
+      const curt = l.n.replace(/^(Casa museu - |Església de )/, '').replace(' de Sant Cugat del Vallès', '');
+      x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 3; x.strokeText(curt, vx, vy + 4); x.fillStyle = '#7d1f1a'; x.fillText(curt, vx, vy + 4);
+    }
+    x.restore();
+  }
   // noms dels carrers, sempre horitzontals perquè es puguin llegir
   if (noms) {
     x.save(); x.beginPath(); x.arc(W / 2, H / 2, W / 2 - 4, 0, Math.PI * 2); x.clip();
@@ -515,7 +532,7 @@ function bucle() {
     const gentAprop = vianants.filter(v => Math.hypot(v.x - jugador.x, v.z - jugador.z) < 25).length;
     so.update(dt, { jugador, caminant: mogut > 0.8 && !estat.pausa, corrent: mogut > 3, cotxes: transit ? transit.propers(jugador) : [], gentAprop, campanar: monestir.campanar });
   }
-  if (noms && (carrerT -= dt) <= 0) { carrerT = 0.3; const pl = monestir.placa; mostraCarrer(pl && Math.hypot(pl[0] - jugador.x, pl[1] - jugador.z) < 22 ? 'Plaça d’Octavià' : noms.on(jugador.x, jugador.z)); }
+  if (noms && (carrerT -= dt) <= 0) { carrerT = 0.3; const pl = monestir.placa; mostraCarrer(pl && Math.hypot(pl[0] - jugador.x, pl[1] - jugador.z) < 22 ? 'Plaça d’Octavià' : (fites.on?.(jugador.x, jugador.z) || noms.on(jugador.x, jugador.z))); }
   // càmera en tercera persona amb col·lisió simple
   const cx = jugador.x - Math.sin(yaw) * Math.cos(pitch) * dist, cz = jugador.z - Math.cos(yaw) * Math.cos(pitch) * dist;
   let d = dist;
@@ -685,7 +702,7 @@ $('final-tanca').addEventListener('click', () => { $('final').hidden = true; });
 async function inicia() {
   const progres = (t) => { $('carrega-text').textContent = t; };
   progres('Carregant el mapa del barri…');
-  const dades = await (await fetch(BASE + 'dades/barri.json')).json();
+  const dades = await (await fetch(BASE + 'dades/barri.json?v=6')).json();
   progres('Aixecant els edificis…');
   await new Promise(r => setTimeout(r, 20));
   mon = construeixBarri(dades, escena);
@@ -693,6 +710,7 @@ async function inicia() {
   progres('Penjant les llums de Nadal…');
   await new Promise(r => setTimeout(r, 20));
   monestir(escena, mon, dades);
+  fites(escena, mon, dades, monestir);
   noms = new NomsCarrers(escena, mon, dades);
   llumsNadal(escena, mon, dades);
   if (monestir.placa) { const [ax, az] = mon.col.resol(...monestir.placa, 3); if (!mon.col.dins(ax, az)) arbreNadal(escena, mon, ax, az); }
@@ -770,7 +788,7 @@ async function inicia() {
   creaGorra(); creaBici();
   pintaEnrenou(); diners(0); tactil();
   $('carrega').hidden = true; $('menu').hidden = false;
-  window.__octavia = { multi, embolics, extres, fira, converses, gossos, music, opcions, velJ, llums: llumsNadal.mitjos, placa: monestir.placa, campanar: monestir.campanar, transit, noms, coloms, so, estat, jugador, personatges, mon, camera, renderer, escena, vianants, setYaw: (y, p) => { yaw = y; if (p !== undefined) pitch = p; }, camProva: (c) => { camProva = c; }, empeny, interactua, cop };
+  window.__octavia = { fites, multi, embolics, extres, fira, converses, gossos, music, opcions, velJ, llums: llumsNadal.mitjos, placa: monestir.placa, campanar: monestir.campanar, transit, noms, coloms, so, estat, jugador, personatges, mon, camera, renderer, escena, vianants, setYaw: (y, p) => { yaw = y; if (p !== undefined) pitch = p; }, camProva: (c) => { camProva = c; }, empeny, interactua, cop };
 }
 inicia().catch(e => { $('carrega-text').textContent = 'No s’ha pogut carregar el joc: ' + e.message; console.error(e); });
 bucle();

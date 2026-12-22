@@ -42,7 +42,7 @@ function paretPropera(edificis, x, z, maxD = 8, minL = 2.5) {
       let a = pp[i], b = pp[(i + 1) % pp.length]; if (ccw) [a, b] = [b, a];
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < minL) continue;
       const q = pSeg(x, z, a, b), d = Math.hypot(q[0] - x, q[1] - z);
-      if (d < bd) { bd = d; const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; millor = { q, dx, dz, nx: dz, nz: -dx, l, d, h: ed.h }; }
+      if (d < bd) { bd = d; const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; millor = { q, dx, dz, nx: -dz, nz: dx, l, d, h: ed.h }; }
     }
   }
   return millor;
@@ -503,7 +503,7 @@ export function monestir(escena, mon, dades) {
     const gF = new THREE.ShapeGeometry(finestra, 8);
     for (let i = 0; i < p.length; i++) {
       let a = p[i], b = p[(i + 1) % p.length]; if (ccw) [a, b] = [b, a];
-      const l = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, nx = dz, nz = -dx;
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, nx = -dz, nz = dx;
       for (const [hy, n] of [[33.5, 2], [28.5, 2], [23.5, 1]]) for (let k = 0; k < n; k++) {
         const t = (k + 1) / (n + 1);
         const m = new THREE.Mesh(gF, fosc); m.position.set(a[0] + (b[0] - a[0]) * t + nx * 0.04, hy, a[1] + (b[1] - a[1]) * t + nz * 0.04); m.rotation.y = Math.atan2(nx, nz); escena.add(m);

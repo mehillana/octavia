@@ -40,7 +40,9 @@ Octavià té multijugador preparat: quan el servidor de la Raspberry Pi de /mehi
 
 ## Com està fet
 
-- El barri es construeix a partir de les dades d’[OpenStreetMap](https://www.openstreetmap.org/copyright) (edificis, carrers, places, arbres i comerços) a `dades/barri.json`.
+- El barri es construeix a partir de les dades d’[OpenStreetMap](https://www.openstreetmap.org/copyright) (edificis amb el nombre de plantes, carrers, places, arbres, fonts i comerços amb el seu nom) a `dades/barri.json`.
+- Les façanes segueixen com són de veritat: al nucli antic, cases de 2-4 plantes d’estuc de colors càlids, marcs de pedra, persianes de fusta, balcons de ferro i ràfecs de teula; als blocs, balcons correguts i cornisa. Cada casa té el seu color i la seva alçada, i les mitgeres no tenen finestres, perquè es vegi on acaba cada edifici.
+- Llocs per orientar-se: el Monestir i el campanar, la Creu de terme, el monòlit a Clavé, el Mercat de Sant Pere, la Casa de Cultura, el Palau Abacial, l’Oficina de Turisme, Cal Gerrer, la Sala Rusiñol i el Museu del còmic. Surten al minimapa i a la pantalla quan hi passes a prop.
 - Totes les textures (façanes, panot, asfalt, llambordes, pedra del Monestir…) es dibuixen al navegador.
 - Al barri hi ha cotxes que circulen respectant els sentits únics (i frenen si et posen davant), cotxes aparcats, plaques amb el nom de cada carrer, llums de Nadal, l’arbre de la plaça d’Octavià, terrasses, coloms i so ambiental (passos, brogit, motors i campanes del Monestir).
 - Motor: [three.js](https://threejs.org). El codi és a `src/` i s’empaqueta a `joc/octavia.min.js`.

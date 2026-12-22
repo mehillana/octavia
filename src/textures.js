@@ -225,15 +225,22 @@ export function texturaFulles() {
 
 // ---------- Rètols de botiga ----------
 const cacheRetol = new Map();
-export function texturaRetol(text, tipus) {
-  const k = text + tipus;
+export function texturaRetol(text, tipus, nom) {
+  const k = text + tipus + (nom || '');
   if (cacheRetol.has(k)) return cacheRetol.get(k);
   const [c, x] = canvas(512, 96);
-  const fons = { 'Farmàcia': '#0f7a3a', 'Forn': '#7a3b16', 'Pastisseria': '#a3486b', 'Gelateria': '#2e8fb3', 'Bar': '#2b2b2b', 'Restaurant': '#5a1f1f', 'Cafè': '#3e2a1e', 'Supermercat': '#c8102e' }[text] || '#1f3550';
+  const fons = { 'Farmàcia': '#0f7a3a', 'Forn': '#7a3b16', 'Pastisseria': '#a3486b', 'Gelateria': '#2e8fb3', 'Bar': '#2b2b2b', 'Restaurant': '#5a1f1f', 'Cafè': '#3e2a1e', 'Supermercat': '#c8102e', 'Museu': '#3b3430', 'Galeria': '#3b3430', 'Llibreria': '#24423a' }[text] || ['#1f3550', '#3a2a4a', '#2f3b2a', '#4a2f22', '#20343a'][(nom || text).length % 5];
   x.fillStyle = fons; x.fillRect(0, 0, 512, 96);
   x.strokeStyle = 'rgba(255,255,255,0.5)'; x.lineWidth = 4; x.strokeRect(8, 8, 496, 80);
-  x.fillStyle = '#fff'; x.font = '600 52px "Mona Sans", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(text.toUpperCase(), 256, 50);
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (nom) {
+    let mida = 46; x.font = `700 ${mida}px "Mona Sans", system-ui, sans-serif`;
+    while (x.measureText(nom).width > 470 && mida > 20) { mida -= 2; x.font = `700 ${mida}px "Mona Sans", system-ui, sans-serif`; }
+    x.fillText(nom, 256, 40);
+    x.font = '500 18px "Mona Sans", system-ui, sans-serif'; x.globalAlpha = 0.8; x.fillText(text.toUpperCase(), 256, 76); x.globalAlpha = 1;
+  } else {
+    x.font = '600 52px "Mona Sans", system-ui, sans-serif'; x.fillText(text.toUpperCase(), 256, 50);
+  }
   const t = tex(c, false); cacheRetol.set(k, t); return t;
 }
 
