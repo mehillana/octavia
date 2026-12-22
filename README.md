@@ -13,6 +13,7 @@ Passeja a peu pel barri, parla amb els veïns i ajuda’ls amb els seus encàrre
 | ratolí / roda | mirar / zoom |
 | E | parlar o agafar |
 | F | empènyer |
+| M | activa o silencia el so |
 | Esc | pausa |
 
 Al mòbil hi ha un joystick i botons a la pantalla.
@@ -29,11 +30,12 @@ Al mòbil hi ha un joystick i botons a la pantalla.
 
 - El barri es construeix a partir de les dades d’[OpenStreetMap](https://www.openstreetmap.org/copyright) (edificis, carrers, places, arbres i comerços) a `dades/barri.json`.
 - Totes les textures (façanes, panot, asfalt, llambordes, pedra del Monestir…) es dibuixen al navegador.
+- Al barri hi ha cotxes que circulen respectant els sentits únics (i frenen si et posen davant), cotxes aparcats, plaques amb el nom de cada carrer, llums de Nadal, l’arbre de la plaça d’Octavià, terrasses, coloms i so ambiental (passos, brogit, motors i campanes del Monestir).
 - Motor: [three.js](https://threejs.org). El codi és a `src/` i s’empaqueta a `joc/octavia.min.js`.
 
 ## Crèdits i llicències
 
 - Codi: MIT, © Eichi (Etienne González Zárate).
 - Dades del mapa: © col·laboradors d’OpenStreetMap, sota llicència ODbL.
-- Personatges i animacions: Mixamo (Adobe), a partir dels exemples de three.js.
+- Personatges i animacions: Mixamo (Adobe) i Ready Player Me, a partir dels exemples de three.js.
 - Tipografies: Mona Sans i JetBrains Mono (SIL Open Font License).

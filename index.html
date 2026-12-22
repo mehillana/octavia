@@ -19,8 +19,12 @@
     <div class="xip enrenou" title="Enrenou: com més en fas, més Guàrdia Urbana et busca"><span>Enrenou</span><div id="enrenou"></div></div>
     <div id="missio" class="targeta" hidden><b id="missio-titol"></b><span id="missio-text"></span></div>
   </div>
-  <canvas id="minimapa" width="200" height="200" aria-label="Minimapa"></canvas>
+  <div class="dreta">
+    <canvas id="minimapa" width="200" height="200" aria-label="Minimapa"></canvas>
+    <button id="so" class="xip" type="button" aria-pressed="false">🔊</button>
+  </div>
 </div>
+<div id="carrer" hidden></div>
 <div id="pista" hidden></div>
 <div id="avis" role="status"></div>
 <div id="fos"></div>
@@ -53,6 +57,7 @@
       <div><kbd>ratolí</kbd> mirar · <kbd>roda</kbd> zoom</div>
       <div><kbd>E</kbd> parlar / agafar</div>
       <div><kbd>F</kbd> empènyer</div>
+      <div><kbd>M</kbd> so</div>
       <div><kbd>Esc</kbd> pausa</div>
     </div>
     <p class="credits">Mapa: © col·laboradors d’<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) · Personatges: Mixamo, via els exemples de three.js · Motor: three.js</p>
@@ -69,6 +74,6 @@
   </div>
 </div>
 
-<script src="joc/octavia.min.js?v=1"></script>
+<script src="joc/octavia.min.js?v=2"></script>
 </body>
 </html>

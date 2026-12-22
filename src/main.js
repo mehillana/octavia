@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { construeixBarri } from './mon.js';
 import { carregaModels, Persona, Vianant } from './personatges.js';
+import { Transit, NomsCarrers, llumsNadal, arbreNadal, terrasses, Coloms, monestir, So } from './ambient.js';
 
 const $ = (id) => document.getElementById(id);
 const BASE = './';
@@ -18,21 +19,21 @@ renderer.toneMappingExposure = 0.62;
 $('joc').appendChild(renderer.domElement);
 
 const escena = new THREE.Scene();
-escena.fog = new THREE.Fog(0xcfd6dc, 90, 420);
+escena.fog = new THREE.Fog(0xd8cdbf, 90, 420);
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 900);
 
 // Cel i sol de tarda d'hivern
 const cel = new Sky(); cel.scale.setScalar(4000); escena.add(cel);
 const u = cel.material.uniforms;
-u.turbidity.value = 4.5; u.rayleigh.value = 1.4; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.8;
-const sol = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 24), THREE.MathUtils.degToRad(215));
+u.turbidity.value = 6; u.rayleigh.value = 1.8; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.8;
+const sol = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 15), THREE.MathUtils.degToRad(228));
 u.sunPosition.value.copy(sol);
 const pmrem = new THREE.PMREMGenerator(renderer);
 const escCel = new THREE.Scene(); const cel2 = cel.clone(); escCel.add(cel2);
 escena.environment = pmrem.fromScene(escCel, 0, 0.1, 1000).texture;
 escena.environmentIntensity = 0.55;
 
-const llumSol = new THREE.DirectionalLight(0xffe2bf, 3.0);
+const llumSol = new THREE.DirectionalLight(0xffc98f, 3.2);
 llumSol.castShadow = true;
 llumSol.shadow.mapSize.set(4096, 4096);
 const sc = llumSol.shadow.camera; sc.left = -70; sc.right = 70; sc.top = 70; sc.bottom = -70; sc.near = 1; sc.far = 400;
@@ -40,7 +41,7 @@ llumSol.shadow.bias = -0.0004; llumSol.shadow.normalBias = 0.03;
 escena.add(llumSol, llumSol.target);
 escena.add(new THREE.HemisphereLight(0xcfe0ff, 0x8a7a63, 0.55));
 
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
 // ---------------- Estat del joc ----------------
 const estat = {
@@ -324,6 +325,14 @@ function cop(p, dx, dz) {
   puja(1);
 }
 
+function atropella(dx, dz) {
+  const l = Math.hypot(dx, dz) || 1;
+  jugador.caigut = 2.2;
+  const [x, z] = mon.col.resol(jugador.x + dx / l * 1.4, jugador.z + dz / l * 1.4, 0.32); jugador.arrel.position.set(x, 0, z);
+  so.cop(200, 0.25, 0.5, 'lowpass');
+  avis('Compte amb els cotxes! Mira abans de creuar.');
+}
+
 // ---------------- Minimapa ----------------
 let fonsMapa, escalaMapa = 1.6;
 function preparaMinimapa(dades) {
@@ -348,6 +357,7 @@ function pintaMinimapa() {
   const punt = (q, col, r = 5) => { const [a, b] = fonsMapa.P(q); x.fillStyle = col; x.beginPath(); x.arc(a, b, r, 0, Math.PI * 2); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); };
   for (const [id, p] of Object.entries(personatges)) punt([p.x, p.z], '#2563eb', 4);
   for (const g of guardes) punt([g.x, g.z], '#111', 4);
+  if (transit) for (const c of transit.cotxes) if (c.grup.visible) { const [a, b] = fonsMapa.P([c.x, c.z]); x.save(); x.translate(a, b); x.rotate(-c.rumb); x.fillStyle = '#555'; x.fillRect(-3, -6, 6, 12); x.restore(); }
   if (missioActual?.lloc) punt(missioActual.lloc, '#e63946', 7);
   marcsTorres.forEach((m, i) => { if (m && !estat.torresVistes.has(i)) punt([m.x, m.z], '#f4b400', 6); });
   for (const o of objectes) if (o.obj.visible) punt([o.x, o.z], '#e63946', 6);
@@ -356,6 +366,29 @@ function pintaMinimapa() {
   x.save(); x.translate(W / 2, H / 2); x.rotate(yaw - jugador.rumb);
   x.fillStyle = '#e63946'; x.beginPath(); x.moveTo(0, -9); x.lineTo(6, 6); x.lineTo(0, 3); x.lineTo(-6, 6); x.closePath(); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
   x.restore();
+  // noms dels carrers, sempre horitzontals perquè es puguin llegir
+  if (noms) {
+    x.save(); x.beginPath(); x.arc(W / 2, H / 2, W / 2 - 4, 0, Math.PI * 2); x.clip();
+    x.font = '700 10px "Mona Sans", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    const c = Math.cos(yaw - Math.PI), sn = Math.sin(yaw - Math.PI), s = escalaMapa, posats = [];
+    for (const e of noms.etiquetes) {
+      const ex = (e.x - jugador.x) * s, ez = (e.z - jugador.z) * s;
+      const vx = W / 2 + ex * c - ez * sn, vy = H / 2 + ex * sn + ez * c;
+      if (Math.hypot(vx - W / 2, vy - H / 2) > W / 2 - 18 || posats.some(([a, b]) => Math.abs(a - vx) < 60 && Math.abs(b - vy) < 12)) continue;
+      posats.push([vx, vy]);
+      x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 3; x.strokeText(e.curt, vx, vy); x.fillStyle = '#3a342c'; x.fillText(e.curt, vx, vy);
+    }
+    x.restore();
+  }
+}
+
+// ---------------- Ambient ----------------
+let transit = null, noms = null, coloms = null, carrerT = 0, carrerAra = '';
+const so = new So(); const ultPos = [0, 0];
+function mostraCarrer(nom) {
+  if (!nom || nom === carrerAra) return;
+  carrerAra = nom; const el = $('carrer');
+  el.textContent = nom; el.classList.remove('nou'); void el.offsetWidth; el.classList.add('nou'); el.hidden = false;
 }
 
 // ---------------- Bucle ----------------
@@ -381,13 +414,21 @@ function bucle() {
   }
   actualitzaGuardes(dt);
   comprovaLlocs();
+  if (transit && !estat.pausa) transit.update(dt, jugador, vianants, { cop: (p, dx, dz) => atropella(dx, dz), clàxon: (c) => so.clàxon(Math.max(0.05, 1 - Math.hypot(c.x - jugador.x, c.z - jugador.z) / 40)) });
+  if (coloms && !estat.pausa) coloms.update(dt, jugador, tecles.ShiftLeft || tecles.ShiftRight, so);
+  {
+    const mogut = Math.hypot(jugador.x - ultPos[0], jugador.z - ultPos[1]) / Math.max(dt, 1e-4); ultPos[0] = jugador.x; ultPos[1] = jugador.z;
+    const gentAprop = vianants.filter(v => Math.hypot(v.x - jugador.x, v.z - jugador.z) < 25).length;
+    so.update(dt, { jugador, caminant: mogut > 0.8 && !estat.pausa, corrent: mogut > 3, cotxes: transit ? transit.propers(jugador) : [], gentAprop, campanar: monestir.campanar });
+  }
+  if (noms && (carrerT -= dt) <= 0) { carrerT = 0.3; const pl = monestir.placa; mostraCarrer(pl && Math.hypot(pl[0] - jugador.x, pl[1] - jugador.z) < 22 ? 'Plaça d’Octavià' : noms.on(jugador.x, jugador.z)); }
   // càmera en tercera persona amb col·lisió simple
   const cx = jugador.x - Math.sin(yaw) * Math.cos(pitch) * dist, cz = jugador.z - Math.cos(yaw) * Math.cos(pitch) * dist;
   let d = dist;
   if (mon.col.dins(cx, cz)) { for (let k = dist; k > 1.2; k -= 0.3) { const tx = jugador.x - Math.sin(yaw) * Math.cos(pitch) * k, tz = jugador.z - Math.cos(yaw) * Math.cos(pitch) * k; if (!mon.col.dins(tx, tz)) { d = k; break; } } }
   vObj.set(jugador.x, 1.55, jugador.z);
   vCam.set(jugador.x - Math.sin(yaw) * Math.cos(pitch) * d, 1.55 + Math.sin(pitch) * d, jugador.z - Math.cos(yaw) * Math.cos(pitch) * d);
-  if (camProva) { camera.position.set(camProva[0], camProva[1], camProva[2]); camera.lookAt(camProva[3], 0, camProva[4]); }
+  if (camProva) { camera.position.set(camProva[0], camProva[1], camProva[2]); camera.lookAt(camProva[3], camProva[5] ?? 0, camProva[4]); }
   else { camera.position.lerp(vCam, 1 - Math.pow(0.0001, dt)); camera.lookAt(vObj); }
   // l'ombra segueix el jugador
   llumSol.position.set(jugador.x + sol.x * 150, sol.y * 150, jugador.z + sol.z * 150);
@@ -481,7 +522,7 @@ function pausa(si) {
   $('menu').hidden = !si;
   if (!si) { renderer.domElement.requestPointerLock?.(); }
 }
-$('comenca').addEventListener('click', () => { pausa(false); if (!estat.comencat) { estat.comencat = true; avis('Parla amb la gent del barri (E). Busca els punts blaus al mapa.'); } $('comenca').textContent = 'Continua'; });
+$('comenca').addEventListener('click', () => { so.inicia(); pausa(false); if (!estat.comencat) { estat.comencat = true; avis('Parla amb la gent del barri (E). Busca els punts blaus al mapa.'); } $('comenca').textContent = 'Continua'; });
 function final() {
   $('final').hidden = false; document.exitPointerLock?.();
   $('final-diners').textContent = estat.diners + ' €';
@@ -497,24 +538,51 @@ async function inicia() {
   await new Promise(r => setTimeout(r, 20));
   mon = construeixBarri(dades, escena);
   preparaMinimapa(dades);
+  progres('Penjant les llums de Nadal…');
+  await new Promise(r => setTimeout(r, 20));
+  monestir(escena, mon, dades);
+  noms = new NomsCarrers(escena, mon, dades);
+  llumsNadal(escena, mon, dades);
+  if (monestir.placa) { const [ax, az] = mon.col.resol(...monestir.placa, 3); if (!mon.col.dins(ax, az)) arbreNadal(escena, mon, ax, az); }
+  terrasses(escena, mon, dades);
+  transit = new Transit(escena, mon, dades, { n: 14 });
   progres('Despertant els veïns…');
   models = await carregaModels(BASE);
   jugador = new Persona(models, { tipus: 'noia', alcada: 1.68 });
   const [sx, sz] = aprop(LLOCS.inici); jugador.arrel.position.set(sx, 0, sz); jugador.rumb = Math.PI; escena.add(jugador.arrel);
-  const NOMS = { avi: ['Avi Ramon', 0x8d7a66, 1.66], montse: ['Montse', 0xffffff, 1.64], pilar: ['Senyora Pilar', 0xb89cc0, 1.58], laia: ['Laia', 0xf2b3c0, 1.32], txema: ['Txema', 0x6b8f5a, 1.78], guia: ['Núria', 0x9cc3e6, 1.7], monjo: ['Germà Benet', 0x4a3a2c, 1.74] };
-  for (const [id, [nom, color, h]] of Object.entries(NOMS)) {
-    const p = new Persona(models, { tipus: id === 'txema' ? 'soldat' : 'noia', color, alcada: h, nom });
+  const NOMS = {
+    avi: ['Avi Ramon', 'home', 1.68, { vestit: { dalt: 0x6b5a4a, baix: 0x4a4038, barba: 0xdddddd, barret: 0x3a3a3a, pell: 0xf3d6c0 } }],
+    montse: ['Montse', 'noia', 1.64, { color: 0xffffff, variant: 0.12 }],
+    pilar: ['Senyora Pilar', 'noia', 1.58, { color: 0xb89cc0, variant: 0.81 }],
+    laia: ['Laia', 'noia', 1.32, { color: 0xf2b3c0, variant: 0.33 }],
+    txema: ['Txema', 'home', 1.8, { vestit: { dalt: 0x1f1f22, baix: 0x2b3a55, barba: 0, barret: 0 }, gruix: 1.12 }],
+    guia: ['Núria', 'noia', 1.7, { color: 0x9cc3e6, variant: 0.57 }],
+    monjo: ['Germà Benet', 'home', 1.74, { vestit: { dalt: 0x4a3a2a, baix: 0x4a3a2a, barba: 0x8a7a6a, barret: 0 } }],
+  };
+  for (const [id, [nom, tipus, h, op]] of Object.entries(NOMS)) {
+    const p = new Persona(models, { tipus, alcada: h, nom, ...op });
     const [x, z] = aprop(LLOCS[id]); p.arrel.position.set(x, 0, z); escena.add(p.arrel); personatges[id] = p;
   }
-  const COLORS = [0xffffff, 0xd9c7b0, 0xc0d4e8, 0xe8c0c0, 0xc8e0c0, 0xa8a8b8, 0xf0e0a0, 0x9fb0c8, 0xe0b090];
-  for (let i = 0; i < 30; i++) {
-    const v = new Vianant(models, mon.camins, { tipus: i % 7 === 0 ? 'soldat' : 'noia', color: i % 7 === 0 ? 0x8a8a7a : COLORS[i % COLORS.length], alcada: 1.55 + Math.random() * 0.3 });
+  const COLORS = [0xffffff, 0xd9c7b0, 0xc0d4e8, 0xe8c0c0, 0xc8e0c0, 0xa8a8b8, 0xf0e0a0, 0x9fb0c8, 0xe0b090, 0x8fa0b8, 0xe8a0a0];
+  for (let i = 0; i < 32; i++) {
+    const home = i % 2 === 1;
+    const v = new Vianant(models, mon.camins, { tipus: home ? 'home' : 'noia', color: COLORS[i % COLORS.length], alcada: home ? 1.68 + Math.random() * 0.2 : 1.56 + Math.random() * 0.16, gruix: 0.92 + Math.random() * 0.18 });
     escena.add(v.arrel); vianants.push(v);
   }
+  if (monestir.placa) coloms = new Coloms(escena, mon, [[monestir.placa[0] + 6, monestir.placa[1] - 4, 14], [LLOCS.montse[0] + 3, LLOCS.montse[1] + 3, 8]]);
   creaGorra(); creaBici();
   pintaEnrenou(); diners(0); tactil();
   $('carrega').hidden = true; $('menu').hidden = false;
-  window.__octavia = { estat, jugador, personatges, mon, camera, renderer, escena, vianants, setYaw: (y, p) => { yaw = y; if (p !== undefined) pitch = p; }, camProva: (c) => { camProva = c; }, empeny, interactua, cop };
+  window.__octavia = { llums: llumsNadal.mitjos, placa: monestir.placa, campanar: monestir.campanar, transit, noms, coloms, so, estat, jugador, personatges, mon, camera, renderer, escena, vianants, setYaw: (y, p) => { yaw = y; if (p !== undefined) pitch = p; }, camProva: (c) => { camProva = c; }, empeny, interactua, cop };
 }
 inicia().catch(e => { $('carrega-text').textContent = 'No s’ha pogut carregar el joc: ' + e.message; console.error(e); });
 bucle();
+
+// botó de so
+{
+  const b = $('so');
+  const pinta = () => { b.textContent = so.mut ? '🔇' : '🔊'; b.title = so.mut ? 'Activa el so' : 'Silencia el so'; b.setAttribute('aria-pressed', so.mut ? 'true' : 'false'); };
+  b.addEventListener('click', (e) => { e.stopPropagation(); so.inicia(); so.silencia(!so.mut); pinta(); });
+  addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !dialeg) { so.inicia(); so.silencia(!so.mut); pinta(); } });
+  pinta();
+}
