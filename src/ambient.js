@@ -261,7 +261,7 @@ export class NomsCarrers {
 
 // ======================= Llums de Nadal =======================
 let texHalo = null;
-function halos(punts, mida, color = 0xffd9a0) {
+export function halos(punts, mida, color = 0xffd9a0) {
   if (!texHalo) {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
     const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -468,6 +468,7 @@ export function monestir(escena, mon, dades) {
       const punt = -nx * 1 + l * 0.01; if (!millor || punt > millor.punt) millor = { mx, mz, nx, nz, l, punt };
     }
     const { mx, mz, nx, nz } = millor, rot = Math.atan2(nx, nz);
+    monestir.facana = { mx, mz, nx, nz };
     const ros = new THREE.Group();
     const vidre = new THREE.Mesh(new THREE.CircleGeometry(2.6, 48), new THREE.MeshStandardMaterial({ map: texturaRosassa(), emissive: 0xffffff, emissiveMap: texturaRosassa(), emissiveIntensity: 0.25, roughness: 0.3 }));
     const anell = new THREE.Mesh(new THREE.TorusGeometry(2.75, 0.28, 10, 48), pedra);
@@ -562,6 +563,30 @@ export class So {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * 0.25, t + 0.02); g.gain.setValueAtTime(vol * 0.25, t + 0.35); g.gain.linearRampToValueAtTime(0, t + 0.42);
     const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1800; f.connect(g).connect(this.mestre);
     for (const fr of [405, 508]) { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = fr; o.connect(f); o.start(t); o.stop(t + 0.45); }
+  }
+  borda(vol = 0.3) {
+    if (!this.actiu) return;
+    const ctx = this.ctx;
+    for (let k = 0; k < 2; k++) {
+      const t = ctx.currentTime + k * 0.22, o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(260, t + 0.12);
+      f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 2;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * 0.35, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      o.connect(f).connect(g).connect(this.mestre); o.start(t); o.stop(t + 0.2);
+    }
+  }
+  pluck(freq, vol = 0.3) {
+    if (!this.actiu || vol < 0.01) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    for (const [m, a] of [[1, 1], [2, 0.35], [3, 0.15]]) {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = m === 1 ? 'triangle' : 'sine'; o.frequency.value = freq * m;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * a * 0.3, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2 / m);
+      o.connect(g).connect(this.mestre); o.start(t); o.stop(t + 1.3);
+    }
+  }
+  avisEmbolic() {
+    if (!this.actiu) return;
+    [660, 880].forEach((f, k) => setTimeout(() => this.pluck(f, 0.35), k * 120));
   }
   campana(vol) {
     if (!this.actiu || vol < 0.01) return;

@@ -18,6 +18,7 @@
     <div class="xip"><span id="diners">0 €</span></div>
     <div class="xip enrenou" title="Enrenou: com més en fas, més Guàrdia Urbana et busca"><span>Enrenou</span><div id="enrenou"></div></div>
     <div id="missio" class="targeta" hidden><b id="missio-titol"></b><span id="missio-text"></span></div>
+    <div id="embolic" class="targeta embolic" hidden><b></b><span></span></div>
   </div>
   <div class="dreta">
     <canvas id="minimapa" width="200" height="200" aria-label="Minimapa"></canvas>
@@ -37,7 +38,7 @@
 
 <div id="tactil">
   <div id="pad"><div id="pad-bola"></div></div>
-  <div class="botons"><button id="b-corre">Corre</button><button id="b-empeny">Empeny</button><button id="b-parla">Parla</button></div>
+  <div class="botons"><button id="b-corre">Corre</button><button id="b-salta">Salta</button><button id="b-empeny">Empeny</button><button id="b-parla">Parla</button></div>
 </div>
 
 <div id="carrega" class="pantalla">
@@ -57,10 +58,19 @@
       <div><kbd>ratolí</kbd> mirar · <kbd>roda</kbd> zoom</div>
       <div><kbd>E</kbd> parlar / agafar</div>
       <div><kbd>F</kbd> empènyer</div>
+      <div><kbd>Espai</kbd> saltar</div>
+      <div><kbd>🎮</kbd> també amb comandament</div>
       <div><kbd>M</kbd> so</div>
       <div><kbd>Esc</kbd> pausa</div>
     </div>
-    <p class="credits">Mapa: © col·laboradors d’<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) · Personatges: Mixamo, via els exemples de three.js · Motor: three.js</p>
+    <details class="opcions">
+      <summary>Opcions</summary>
+      <label>Sensibilitat de la càmera <input id="op-sens" type="range" min="0.3" max="2.5" step="0.1"></label>
+      <label><input id="op-inv" type="checkbox"> Inverteix l’eix vertical</label>
+      <label><input id="op-cam" type="checkbox"> La càmera se centra sola quan camines</label>
+      <label>Qualitat <select id="op-qual"><option value="alta">Alta</option><option value="baixa">Baixa (ordinadors lents i mòbils)</option></select></label>
+    </details>
+    <p class="credits">Mapa: © col·laboradors d’<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) · Personatges: Mixamo i Ready Player Me, via els exemples de three.js · Motor: three.js</p>
   </div>
 </div>
 
@@ -74,6 +84,6 @@
   </div>
 </div>
 
-<script src="joc/octavia.min.js?v=2"></script>
+<script src="joc/octavia.min.js?v=3"></script>
 </body>
 </html>

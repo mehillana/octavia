@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { construeixBarri } from './mon.js';
 import { carregaModels, Persona, Vianant } from './personatges.js';
+import { GossosAmbAmo, Converses, Fira, Music, SALUTACIONS } from './vida.js';
+import { Embolics } from './embolics.js';
 import { Transit, NomsCarrers, llumsNadal, arbreNadal, terrasses, Coloms, monestir, So } from './ambient.js';
 
 const $ = (id) => document.getElementById(id);
@@ -51,6 +53,13 @@ const estat = {
 let mon, models, jugador, vianants = [], personatges = {}, guardes = [], objectes = [];
 const tecles = {};
 let yaw = Math.PI, pitch = 0.32, dist = 5.2, camProva = null;
+const extres = [];           // altres persones amb qui es pot parlar (fira, converses, embolics…)
+let embolics = null, gossos = null, converses = null, fira = null, music = null;
+// Opcions del jugador
+const opcions = { sens: 1, invY: false, camAuto: true, qualitat: matchMedia('(pointer: coarse)').matches ? 'baixa' : 'alta' };
+try { Object.assign(opcions, JSON.parse(localStorage.getItem('octavia-opcions') || '{}')); } catch { }
+const desaOpcions = () => { try { localStorage.setItem('octavia-opcions', JSON.stringify(opcions)); } catch { } };
+let radiVis = 75, ultimaCam = 0;
 
 // ---------------- Missions i diàlegs ----------------
 const LLOCS = {
@@ -139,6 +148,18 @@ function obreDialeg(id, persona) {
   $('dialeg-op').innerHTML = d.op.map(([t], i) => `<button data-i="${i}"><b>${i + 1}</b> ${t}</button>`).join('');
   $('dialeg').hidden = false;
   document.exitPointerLock?.();
+}
+function obreDialegObj(d, persona) {
+  dialeg = { id: null, persona, d };
+  if (persona) persona.parlant = true;
+  $('dialeg-nom').textContent = d.nom; $('dialeg-text').textContent = d.text;
+  $('dialeg-op').innerHTML = d.op.map(([t], i) => `<button data-i="${i}"><b>${i + 1}</b> ${t}</button>`).join('');
+  $('dialeg').hidden = false; document.exitPointerLock?.();
+}
+function targetaEmbolic(titol, text) {
+  const el = $('embolic');
+  if (!titol) { el.hidden = true; return; }
+  el.hidden = false; el.querySelector('b').textContent = 'Embolic: ' + titol; el.querySelector('span').textContent = text;
 }
 function triaOpcio(i) {
   if (!dialeg) return;
@@ -248,12 +269,14 @@ addEventListener('keydown', (e) => {
   if (dialeg) { if (/^Digit[1-9]$/.test(e.code)) triaOpcio(+e.code.slice(5) - 1); if (e.code === 'Escape') tancaDialeg(); return; }
   if (e.code === 'KeyE') interactua();
   if (e.code === 'KeyF') empeny();
+  if (e.code === 'Space') { e.preventDefault(); salta(); }
 });
 addEventListener('keyup', (e) => { tecles[e.code] = false; });
 renderer.domElement.addEventListener('click', () => { if (!estat.pausa && !dialeg) renderer.domElement.requestPointerLock?.(); });
 addEventListener('mousemove', (e) => {
   if (document.pointerLockElement !== renderer.domElement) return;
-  yaw -= e.movementX * 0.0025; pitch = Math.max(-0.25, Math.min(1.1, pitch + e.movementY * 0.0022));
+  yaw -= e.movementX * 0.0025 * opcions.sens; pitch = Math.max(-0.25, Math.min(1.1, pitch + e.movementY * 0.0022 * opcions.sens * (opcions.invY ? -1 : 1)));
+  ultimaCam = performance.now();
 });
 addEventListener('wheel', (e) => { dist = Math.max(2.4, Math.min(12, dist + e.deltaY * 0.004)); }, { passive: true });
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !dialeg && !estat.pausa && !estat.final) pausa(true); });
@@ -276,8 +299,9 @@ function tactil() {
   // arrossegar a la dreta: càmera
   let ult = null;
   $('joc').addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; if (t.clientX > innerWidth * 0.45) ult = { id: t.identifier, x: t.clientX, y: t.clientY }; }, { passive: true });
-  $('joc').addEventListener('touchmove', (e) => { for (const t of e.changedTouches) if (ult && t.identifier === ult.id) { yaw -= (t.clientX - ult.x) * 0.006; pitch = Math.max(-0.25, Math.min(1.1, pitch + (t.clientY - ult.y) * 0.005)); ult.x = t.clientX; ult.y = t.clientY; } }, { passive: true });
+  $('joc').addEventListener('touchmove', (e) => { for (const t of e.changedTouches) if (ult && t.identifier === ult.id) { yaw -= (t.clientX - ult.x) * 0.006 * opcions.sens; pitch = Math.max(-0.25, Math.min(1.1, pitch + (t.clientY - ult.y) * 0.005 * opcions.sens * (opcions.invY ? -1 : 1))); ultimaCam = performance.now(); ult.x = t.clientX; ult.y = t.clientY; } }, { passive: true });
   $('b-parla').addEventListener('touchstart', (e) => { e.preventDefault(); if (!dialeg) interactua(); }, { passive: false });
+  $('b-salta').addEventListener('touchstart', (e) => { e.preventDefault(); salta(); }, { passive: false });
   $('b-empeny').addEventListener('touchstart', (e) => { e.preventDefault(); if (!dialeg) empeny(); }, { passive: false });
   $('b-corre').addEventListener('touchstart', (e) => { e.preventDefault(); tecles.ShiftLeft = !tecles.ShiftLeft; $('b-corre').classList.toggle('on', tecles.ShiftLeft); }, { passive: false });
 }
@@ -287,6 +311,7 @@ function mesProper(maxD) {
   let millor = null, bd = maxD;
   for (const [id, p] of Object.entries(personatges)) { const d = Math.hypot(p.x - jugador.x, p.z - jugador.z); if (d < bd) { bd = d; millor = { tipus: 'personatge', id, p }; } }
   for (const v of vianants) { const d = Math.hypot(v.x - jugador.x, v.z - jugador.z); if (d < bd - 0.3) { bd = d; millor = { tipus: 'vianant', p: v }; } }
+  for (const e of extres) { if (e.p.arrel && !e.p.arrel.visible) continue; const d = Math.hypot(e.p.x - jugador.x, e.p.z - jugador.z); if (d < bd - 0.2) { bd = d; millor = { tipus: 'extra', e, p: e.p }; } }
   for (const o of objectes) { const d = Math.hypot(o.x - jugador.x, o.z - jugador.z); if (o.obj.visible && d < bd + 0.6) { bd = d; millor = { tipus: 'objecte', o }; } }
   return millor;
 }
@@ -294,13 +319,14 @@ function interactua() {
   const m = mesProper(2.4); if (!m) return;
   if (m.tipus === 'personatge') { if (m.p.caigut > 0) return; obreDialeg(m.id, m.p); }
   else if (m.tipus === 'vianant') { if (m.p.caigut > 0 || m.p.fugint > 0) return; parlaVianant(m.p); }
+  else if (m.tipus === 'extra') { if (m.p.caigut > 0) return; obreDialegObj(m.e.dialeg(), m.p.arrel ? m.p : null); }
   else if (m.tipus === 'objecte') { if (m.o.agafa()) { m.o.obj.visible = false; escena.remove(m.o.marc); objectes = objectes.filter(x => x !== m.o); } }
 }
 function empeny() {
   if (jugador.empenta > 0 || jugador.caigut > 0) return;
   jugador.empenta = 0.45;
   const dx = Math.sin(jugador.rumb), dz = Math.cos(jugador.rumb);
-  const tots = [...vianants, ...Object.values(personatges), ...guardes];
+  const tots = [...vianants, ...Object.values(personatges), ...guardes, ...extres.map(e => e.p).filter(p => p instanceof Persona)];
   for (const p of tots) {
     const ex = p.x - jugador.x, ez = p.z - jugador.z, d = Math.hypot(ex, ez);
     if (d > 1.7 || (ex * dx + ez * dz) / (d || 1) < 0.35 || p.caigut > 0) continue;
@@ -312,6 +338,8 @@ function cop(p, dx, dz) {
   p.caigut = 2.4;
   const [x, z] = mon.col.resol(p.x + dx * 0.9, p.z + dz * 0.9, 0.3); p.arrel.position.set(x, 0, z);
   p.rumb = Math.atan2(-dx, -dz); p.arrel.rotation.y = p.rumb;
+  so.cop(300, 0.12, 0.35, 'lowpass');
+  if (p.onCop && p.onCop()) return;
   const crits = ['Ai! Però què fas?!', 'Ei! Bèstia!', 'Socors!', 'Ja t’ho trobaràs!', 'Que truco a la Guàrdia Urbana!'];
   if (guardes.includes(p)) { bombolla(p, 'Resistència a l’autoritat!'); puja(1); return; }
   if (p === personatges.txema && estat.bici === 1) {
@@ -360,7 +388,8 @@ function pintaMinimapa() {
   if (transit) for (const c of transit.cotxes) if (c.grup.visible) { const [a, b] = fonsMapa.P([c.x, c.z]); x.save(); x.translate(a, b); x.rotate(-c.rumb); x.fillStyle = '#555'; x.fillRect(-3, -6, 6, 12); x.restore(); }
   if (missioActual?.lloc) punt(missioActual.lloc, '#e63946', 7);
   marcsTorres.forEach((m, i) => { if (m && !estat.torresVistes.has(i)) punt([m.x, m.z], '#f4b400', 6); });
-  for (const o of objectes) if (o.obj.visible) punt([o.x, o.z], '#e63946', 6);
+  for (const o of objectes) if (o.obj.visible && o.id !== 'embolic') punt([o.x, o.z], '#e63946', 6);
+  if (embolics) for (const m of embolics.marques()) punt([m.x, m.z], m.color, 7);
   x.restore();
   // jugador al centre
   x.save(); x.translate(W / 2, H / 2); x.rotate(yaw - jugador.rumb);
@@ -383,7 +412,7 @@ function pintaMinimapa() {
 }
 
 // ---------------- Ambient ----------------
-let transit = null, noms = null, coloms = null, carrerT = 0, carrerAra = '';
+let transit = null, noms = null, coloms = null, carrerT = 0, carrerAra = '', salutGlobal = 0;
 const so = new So(); const ultPos = [0, 0];
 function mostraCarrer(nom) {
   if (!nom || nom === carrerAra) return;
@@ -398,15 +427,22 @@ function bucle() {
   requestAnimationFrame(bucle);
   rellotge.update(); const dt = Math.min(0.05, rellotge.getDelta());
   if (!jugador) return;
+  llegeixComandament(dt);
   if (!estat.pausa && !dialeg) mouJugador(dt);
-  else jugador.anim('Idle');
+  else { jugador.anim('Idle'); velJ.set(0, 0); }
+  actualitzaSalt(dt);
   jugador.update(dt);
   for (const v of vianants) {
     const d = Math.hypot(v.x - jugador.x, v.z - jugador.z);
     if (!estat.pausa) v.pensa(dt, jugador, mon.col);
     if (v.enfadat > 0) v.enfadat -= dt;
-    v.arrel.visible = d < 75;
-    if (d < 75) v.update(dt);
+    v.arrel.visible = d < radiVis;
+    if (d < radiVis) v.update(dt);
+    // la gent saluda o comenta alguna cosa quan passes
+    if (d < 3 && !estat.pausa && v.caigut <= 0 && !v.fugint && v.enfadat <= 0 && (v.salutT || 0) < performance.now() && salutGlobal < performance.now() && Math.random() < dt * 1.5) {
+      bombolla(v, SALUTACIONS[Math.floor(Math.random() * SALUTACIONS.length)], 2.4);
+      v.salutT = performance.now() + 30000; salutGlobal = performance.now() + 3500;
+    }
   }
   for (const [id, p] of Object.entries(personatges)) {
     if (p.parlant || Math.hypot(p.x - jugador.x, p.z - jugador.z) < 4) p.mira(jugador.x, jugador.z, dt, 4);
@@ -415,6 +451,13 @@ function bucle() {
   actualitzaGuardes(dt);
   comprovaLlocs();
   if (transit && !estat.pausa) transit.update(dt, jugador, vianants, { cop: (p, dx, dz) => atropella(dx, dz), clàxon: (c) => so.clàxon(Math.max(0.05, 1 - Math.hypot(c.x - jugador.x, c.z - jugador.z) / 40)) });
+  if (!estat.pausa) {
+    gossos?.update(dt, jugador, mon.col, so);
+    converses?.update(dt, jugador);
+    fira?.update(dt, jugador);
+    music?.update(dt, jugador, so);
+    if (estat.comencat) embolics?.update(dt);
+  }
   if (coloms && !estat.pausa) coloms.update(dt, jugador, tecles.ShiftLeft || tecles.ShiftRight, so);
   {
     const mogut = Math.hypot(jugador.x - ultPos[0], jugador.z - ultPos[1]) / Math.max(dt, 1e-4); ultPos[0] = jugador.x; ultPos[1] = jugador.z;
@@ -426,8 +469,9 @@ function bucle() {
   const cx = jugador.x - Math.sin(yaw) * Math.cos(pitch) * dist, cz = jugador.z - Math.cos(yaw) * Math.cos(pitch) * dist;
   let d = dist;
   if (mon.col.dins(cx, cz)) { for (let k = dist; k > 1.2; k -= 0.3) { const tx = jugador.x - Math.sin(yaw) * Math.cos(pitch) * k, tz = jugador.z - Math.cos(yaw) * Math.cos(pitch) * k; if (!mon.col.dins(tx, tz)) { d = k; break; } } }
-  vObj.set(jugador.x, 1.55, jugador.z);
-  vCam.set(jugador.x - Math.sin(yaw) * Math.cos(pitch) * d, 1.55 + Math.sin(pitch) * d, jugador.z - Math.cos(yaw) * Math.cos(pitch) * d);
+  const esp = 0.38; // la càmera queda una mica a la dreta, per sobre l'espatlla
+  vObj.set(jugador.x - Math.cos(yaw) * esp, 1.55 + jugador.arrel.position.y * 0.5, jugador.z + Math.sin(yaw) * esp);
+  vCam.set(vObj.x - Math.sin(yaw) * Math.cos(pitch) * d, 1.55 + Math.sin(pitch) * d, vObj.z - Math.cos(yaw) * Math.cos(pitch) * d);
   if (camProva) { camera.position.set(camProva[0], camProva[1], camProva[2]); camera.lookAt(camProva[3], camProva[5] ?? 0, camProva[4]); }
   else { camera.position.lerp(vCam, 1 - Math.pow(0.0001, dt)); camera.lookAt(vObj); }
   // l'ombra segueix el jugador
@@ -436,29 +480,78 @@ function bucle() {
   // indicació d'interacció
   const m = !dialeg && !estat.pausa ? mesProper(2.4) : null;
   const pista = $('pista');
-  if (m) { pista.hidden = false; pista.innerHTML = `<kbd>E</kbd> ${m.tipus === 'objecte' ? 'Agafa' : 'Parla amb ' + (m.tipus === 'personatge' ? m.p.nom : 'el veí')}`; } else pista.hidden = true;
+  if (m) { pista.hidden = false; pista.innerHTML = `<kbd>E</kbd> ${m.tipus === 'objecte' ? 'Agafa' : 'Parla amb ' + (m.tipus === 'personatge' ? m.p.nom : m.tipus === 'extra' ? (m.p.nom || 'la persona') : 'el veí')}`; } else pista.hidden = true;
   pintaBombolles(dt);
   pintaMinimapa();
   renderer.render(escena, camera);
 }
 
+const velJ = new THREE.Vector2();
+let salt = null;
+function salta() {
+  if (!jugador || salt || jugador.caigut > 0 || estat.pausa || dialeg) return;
+  salt = { t: 0 }; so.cop(500, 0.05, 0.15);
+}
 function mouJugador(dt) {
-  if (jugador.caigut > 0) return;
+  if (jugador.caigut > 0) { velJ.set(0, 0); return; }
   let fx = 0, fz = 0;
   if (tecles.KeyW || tecles.ArrowUp) fz += 1; if (tecles.KeyS || tecles.ArrowDown) fz -= 1;
   if (tecles.KeyA || tecles.ArrowLeft) fx += 1; if (tecles.KeyD || tecles.ArrowRight) fx -= 1;
   if (toc.actiu) { fx = -toc.x; fz = -toc.z; }
+  if (comandament.actiu && Math.hypot(comandament.x, comandament.z) > 0.18) { fx = -comandament.x; fz = -comandament.z; }
   const l = Math.hypot(fx, fz);
-  const corre = tecles.ShiftLeft || tecles.ShiftRight;
+  const corre = tecles.ShiftLeft || tecles.ShiftRight || comandament.corre;
+  let ox = 0, oz = 0;
   if (l > 0.1) {
     fx /= Math.max(1, l); fz /= Math.max(1, l);
     const dx = Math.sin(yaw) * fz + Math.cos(yaw) * fx, dz = Math.cos(yaw) * fz - Math.sin(yaw) * fx;
-    const v = (corre ? 4.6 : 1.7) * Math.min(1, l);
-    const [x, z] = mon.col.resol(jugador.x + dx * v * dt, jugador.z + dz * v * dt, 0.32);
-    jugador.arrel.position.set(x, 0, z);
-    jugador.mira(jugador.x + dx, jugador.z + dz, dt, 12);
-    jugador.anim(corre ? 'Run' : 'Walk', 0.18);
-  } else jugador.anim('Idle', 0.25);
+    const v = (corre ? 5.0 : 1.8) * Math.min(1, l);
+    ox = dx * v; oz = dz * v;
+  }
+  // acceleració i frenada suaus
+  const k = 1 - Math.exp(-dt * (l > 0.1 ? 9 : 12));
+  velJ.x += (ox - velJ.x) * k; velJ.y += (oz - velJ.y) * k;
+  const vel = velJ.length();
+  if (vel > 0.05) {
+    const [x, z] = mon.col.resol(jugador.x + velJ.x * dt, jugador.z + velJ.y * dt, 0.32);
+    jugador.arrel.position.x = x; jugador.arrel.position.z = z;
+    jugador.mira(jugador.x + velJ.x, jugador.z + velJ.y, dt, vel > 3 ? 9 : 12);
+  }
+  jugador.anim(vel > 3.1 ? 'Run' : vel > 0.35 ? 'Walk' : 'Idle', 0.2);
+  // la càmera es col·loca darrere teu quan camines i no la toques
+  if (opcions.camAuto && vel > 0.8 && performance.now() - ultimaCam > 1400 && !toc.camera) {
+    let d = jugador.rumb - yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    if (Math.abs(d) < 2.4) yaw += d * Math.min(1, dt * 1.6 * Math.min(1, vel / 3));
+  }
+}
+function actualitzaSalt(dt) {
+  if (!salt) { jugador.arrel.position.y = 0; return; }
+  salt.t += dt; const T = 0.55, h = 0.5, t = salt.t / T;
+  jugador.arrel.position.y = t < 1 ? 4 * h * t * (1 - t) : 0;
+  if (t >= 1) { salt = null; so.cop(260, 0.06, 0.2, 'lowpass'); }
+}
+
+// ---------------- Comandament (gamepad) ----------------
+const comandament = { actiu: false, x: 0, z: 0, corre: false, abans: [] };
+function llegeixComandament(dt) {
+  const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+  const gp = [...gps].find(g => g && g.connected);
+  if (!gp) { comandament.actiu = false; return; }
+  comandament.actiu = true;
+  const zm = (v) => Math.abs(v) < 0.15 ? 0 : v;
+  comandament.x = zm(gp.axes[0] || 0); comandament.z = zm(gp.axes[1] || 0);
+  const rx = zm(gp.axes[2] || 0), ry = zm(gp.axes[3] || 0);
+  if (rx || ry) { yaw -= rx * 2.6 * dt * opcions.sens; pitch = Math.max(-0.25, Math.min(1.1, pitch + ry * 1.8 * dt * opcions.sens * (opcions.invY ? -1 : 1))); ultimaCam = performance.now(); }
+  const b = gp.buttons.map(x => x.pressed), nou = (i) => b[i] && !comandament.abans[i];
+  comandament.corre = !!(b[7] || b[6] || b[10] || b[5]);
+  if (nou(9)) pausa(!estat.pausa);
+  if (dialeg) { for (const [btn, op] of [[0, 0], [1, 1], [2, 2], [3, 3]]) if (nou(btn)) triaOpcio(op); }
+  else if (!estat.pausa) {
+    if (nou(0)) interactua();
+    if (nou(2)) empeny();
+    if (nou(1)) salta();
+  }
+  comandament.abans = b;
 }
 
 function actualitzaGuardes(dt) {
@@ -570,10 +663,41 @@ async function inicia() {
     escena.add(v.arrel); vianants.push(v);
   }
   if (monestir.placa) coloms = new Coloms(escena, mon, [[monestir.placa[0] + 6, monestir.placa[1] - 4, 14], [LLOCS.montse[0] + 3, LLOCS.montse[1] + 3, 8]]);
+  // vida als carrers
+  gossos = new GossosAmbAmo(escena, [3, 10, 17, 24, 29].map(i => vianants[i]).filter(Boolean));
+  const llocsConv = [];
+  for (const c of mon.camins) for (const q of c) {
+    if (llocsConv.length >= 9) break;
+    if (q[0] < dades.lim[0] + 15 || q[0] > dades.lim[1] - 15 || q[1] < dades.lim[2] + 15 || q[1] > dades.lim[3] - 15) continue;
+    if (mon.col.dins(q[0], q[1]) || llocsConv.some(l => Math.hypot(l[0] - q[0], l[1] - q[1]) < 55)) continue;
+    if (Object.values(LLOCS).some(l => typeof l[0] === 'number' && Math.hypot(l[0] - q[0], l[1] - q[1]) < 10)) continue;
+    llocsConv.push([q[0], q[1], Math.random() * 6.28]);
+  }
+  converses = new Converses(escena, models, Persona, llocsConv, bombolla);
+  for (const p of converses.persones) extres.push({ p, dialeg: () => ({ nom: 'Veïns xerrant', text: converses.resposta(), op: [['Perdó, ja marxo!', null]] }) });
+  const fc = monestir.facana;
+  if (fc) {
+    const ax = -fc.nz, az = fc.nx;
+    fira = new Fira(escena, mon, models, Persona, [fc.mx + fc.nx * 24, fc.mz + fc.nz * 24], Math.atan2(-fc.nx, -fc.nz));
+    for (const v of fira.venedors) extres.push({ p: v, dialeg: () => {
+      const pd = v.parada;
+      return { nom: v.nom, text: `Bon Nadal! Què et poso? ${pd.producte[0].toUpperCase() + pd.producte.slice(1)}, ${pd.preu} €.`, op: [
+        [`Compra ${pd.producte} (${pd.preu} €)`, () => { if (estat.diners < pd.preu) { bombolla(v, 'Ui, et falten calerons…', 2.4); return; } diners(-pd.preu); avis(pd.text); bombolla(v, 'Gràcies! Bones festes!', 2.2); estat.compres = (estat.compres || 0) + 1; }],
+        ['Només miro, gràcies.', null]] };
+    } });
+    const [mx, mz] = mon.col.resol(fc.mx + fc.nx * 5 + ax * 9, fc.mz + fc.nz * 5 + az * 9, 0.6);
+    music = new Music(escena, models, Persona, mx, mz, Math.atan2(fc.nx, fc.nz));
+    extres.push({ p: music.p, dialeg: () => ({ nom: 'Músic de carrer', text: 'Bones! Toco cançons de la meva terra. Si t’agraden, una moneda al barret m’ajuda molt.', op: [
+      ['Deixa-li 1 € al barret', () => { if (estat.diners < 1) { bombolla(music.p, 'Tranquil, escoltar també val!', 2.4); return; } diners(-1); music.propina(); bombolla(music.p, 'Gràcies! Aquesta va per tu!', 2.4); }],
+      ['Només escolto, gràcies.', null]] }) });
+  }
+  embolics = new Embolics({ escena, mon, models, Persona, get jugador() { return jugador; }, vianants, bombolla, avis, diners, puja, marcador,
+    afegeixObjecte: (o) => objectes.push(o), treuObjecte: (o) => { objectes = objectes.filter(x => x !== o); }, extres, obreDialeg: obreDialegObj,
+    placa: monestir.placa, so, targeta: targetaEmbolic });
   creaGorra(); creaBici();
   pintaEnrenou(); diners(0); tactil();
   $('carrega').hidden = true; $('menu').hidden = false;
-  window.__octavia = { llums: llumsNadal.mitjos, placa: monestir.placa, campanar: monestir.campanar, transit, noms, coloms, so, estat, jugador, personatges, mon, camera, renderer, escena, vianants, setYaw: (y, p) => { yaw = y; if (p !== undefined) pitch = p; }, camProva: (c) => { camProva = c; }, empeny, interactua, cop };
+  window.__octavia = { embolics, extres, fira, converses, gossos, music, opcions, velJ, llums: llumsNadal.mitjos, placa: monestir.placa, campanar: monestir.campanar, transit, noms, coloms, so, estat, jugador, personatges, mon, camera, renderer, escena, vianants, setYaw: (y, p) => { yaw = y; if (p !== undefined) pitch = p; }, camProva: (c) => { camProva = c; }, empeny, interactua, cop };
 }
 inicia().catch(e => { $('carrega-text').textContent = 'No s’ha pogut carregar el joc: ' + e.message; console.error(e); });
 bucle();
@@ -586,3 +710,23 @@ bucle();
   addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !dialeg) { so.inicia(); so.silencia(!so.mut); pinta(); } });
   pinta();
 }
+
+// ---------------- Opcions ----------------
+function aplicaQualitat() {
+  const alta = opcions.qualitat === 'alta';
+  renderer.setPixelRatio(alta ? Math.min(devicePixelRatio, 1.75) : Math.min(devicePixelRatio, 1));
+  const m = alta ? 4096 : 1536;
+  if (llumSol.shadow.mapSize.x !== m) { llumSol.shadow.mapSize.set(m, m); llumSol.shadow.map?.dispose(); llumSol.shadow.map = null; }
+  radiVis = alta ? 75 : 48;
+  renderer.setSize(innerWidth, innerHeight);
+}
+{
+  const s = $('op-sens'), inv = $('op-inv'), cam = $('op-cam'), q = $('op-qual');
+  s.value = opcions.sens; inv.checked = opcions.invY; cam.checked = opcions.camAuto; q.value = opcions.qualitat;
+  s.addEventListener('input', () => { opcions.sens = +s.value; desaOpcions(); });
+  inv.addEventListener('change', () => { opcions.invY = inv.checked; desaOpcions(); });
+  cam.addEventListener('change', () => { opcions.camAuto = cam.checked; desaOpcions(); });
+  q.addEventListener('change', () => { opcions.qualitat = q.value; desaOpcions(); aplicaQualitat(); });
+  aplicaQualitat();
+}
+addEventListener('gamepadconnected', () => avis('Comandament connectat: stick esquerre per caminar, A per parlar, X per empènyer, B per saltar, RT per córrer.'));
