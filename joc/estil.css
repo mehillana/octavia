@@ -1,0 +1,62 @@
+@font-face { font-family: "Mona Sans"; font-weight: 200 900; font-display: swap; src: url(../fonts/mona-sans-latin-wght-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: "Mona Sans"; font-weight: 200 900; font-display: swap; src: url(../fonts/mona-sans-latin-ext-wght-normal.woff2) format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 800; font-display: swap; src: url(../fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2"); }
+:root { --tinta: #141413; --paper: #faf8f4; --vermell: #e63946; --font: "Mona Sans", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: var(--font); color: var(--tinta); -webkit-user-select: none; user-select: none; }
+[hidden] { display: none !important; }
+#joc, #joc canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#capa { position: fixed; inset: 0; pointer-events: none; }
+
+#hud { position: fixed; inset: 16px 16px auto 16px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+#hud .esq { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.xip { background: rgba(250, 248, 244, .92); border-radius: 12px; padding: 8px 14px; font-weight: 800; font-size: 1.15rem; box-shadow: 0 6px 20px -10px rgba(0,0,0,.6); }
+.enrenou { display: flex; align-items: center; gap: 10px; font-size: .78rem; font-family: var(--mono); font-weight: 500; text-transform: uppercase; letter-spacing: .08em; }
+#enrenou { display: flex; gap: 5px; }
+#enrenou i { width: 16px; height: 16px; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); background: #c9c4bb; }
+#enrenou i.on { background: var(--vermell); }
+.targeta { background: rgba(250, 248, 244, .92); border-radius: 14px; padding: 12px 16px; max-width: 300px; box-shadow: 0 6px 20px -10px rgba(0,0,0,.6); border-left: 4px solid var(--vermell); }
+.targeta b { display: block; font-size: 1rem; margin-bottom: 2px; }
+.targeta span { font-size: .9rem; color: #444; }
+#minimapa { width: 200px; height: 200px; border-radius: 50%; box-shadow: 0 0 0 4px rgba(250,248,244,.92), 0 10px 30px -10px rgba(0,0,0,.7); }
+
+#pista { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: rgba(20,20,19,.86); color: #fff; padding: 9px 16px; border-radius: 12px; font-weight: 600; }
+kbd { font-family: var(--mono); font-size: .8em; background: #fff; color: var(--tinta); border-radius: 6px; padding: 2px 7px; margin-right: 4px; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+#pista kbd { background: var(--vermell); color: #fff; }
+#avis { position: fixed; left: 50%; top: 22px; transform: translate(-50%, -20px); background: var(--tinta); color: #fff; padding: 10px 18px; border-radius: 12px; font-weight: 600; opacity: 0; transition: .25s; pointer-events: none; max-width: 80vw; text-align: center; }
+#avis.visible { opacity: 1; transform: translate(-50%, 0); }
+#fos { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .4s; }
+#fos.visible { opacity: 1; }
+.bombolla { position: absolute; left: 0; top: 0; background: #fff; padding: 6px 11px; border-radius: 12px; font-weight: 700; font-size: .9rem; white-space: nowrap; box-shadow: 0 4px 14px -6px rgba(0,0,0,.6); }
+.bombolla::after { content: ""; position: absolute; left: 50%; bottom: -6px; border: 6px solid transparent; border-top-color: #fff; border-bottom: 0; transform: translateX(-50%); }
+
+#dialeg { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); width: min(720px, 94vw); background: rgba(250, 248, 244, .97); border-radius: 18px; padding: 18px 22px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.8); }
+#dialeg-nom { font-family: var(--mono); font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--vermell); }
+#dialeg-text { font-size: 1.12rem; line-height: 1.5; margin: 6px 0 14px; }
+#dialeg-op { display: flex; flex-wrap: wrap; gap: 8px; }
+#dialeg-op button { font: 600 .95rem var(--font); border: 1px solid #ddd6ca; background: #fff; border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+#dialeg-op button:hover { border-color: var(--tinta); }
+#dialeg-op b { font-family: var(--mono); color: var(--vermell); margin-right: 4px; }
+
+.pantalla { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 30% 20%, rgba(250,248,244,.92), rgba(242,238,230,.97)); z-index: 10; padding: 20px; }
+#carrega { background: var(--paper); text-align: center; align-content: center; }
+.pantalla h1 { font-size: clamp(3rem, 10vw, 6.5rem); font-weight: 850; font-stretch: 112%; letter-spacing: -.035em; line-height: .95; margin: 8px 0 14px; }
+.pantalla h1 span { color: var(--vermell); }
+.caixa { max-width: 640px; }
+.etiq { font-family: var(--mono); font-size: .78rem; text-transform: uppercase; letter-spacing: .12em; color: #6d6a64; margin: 0; }
+.sub { font-size: 1.15rem; color: #4d4b47; line-height: 1.55; }
+.pantalla button { font: 700 1.1rem var(--font); background: var(--tinta); color: #fff; border: 0; border-radius: 14px; padding: 14px 28px; cursor: pointer; margin: 10px 0 24px; }
+.pantalla button:hover { background: var(--vermell); }
+.controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; font-size: .95rem; color: #333; }
+.credits { font-size: .78rem; color: #77736c; margin-top: 26px; }
+.credits a { color: inherit; }
+
+#tactil { display: none; }
+body.tactil #tactil { display: block; }
+#pad { position: fixed; left: 28px; bottom: 28px; width: 130px; height: 130px; border-radius: 50%; background: rgba(250,248,244,.35); border: 2px solid rgba(250,248,244,.7); touch-action: none; }
+#pad-bola { position: absolute; left: 40px; top: 40px; width: 50px; height: 50px; border-radius: 50%; background: rgba(250,248,244,.9); }
+#tactil .botons { position: fixed; right: 20px; bottom: 28px; display: flex; gap: 10px; }
+#tactil .botons button { width: 74px; height: 74px; border-radius: 50%; border: 0; font: 700 .85rem var(--font); background: rgba(250,248,244,.9); }
+#tactil .botons button.on, #b-empeny { background: var(--vermell) !important; color: #fff; }
+body.tactil .controls { display: none; }
+@media (max-width: 700px) { #minimapa { width: 130px; height: 130px; } .targeta { max-width: 210px; } }

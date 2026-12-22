@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Octavià — el joc del barri · /mehillana</title>
+<meta name="description" content="Octavià: un joc de món obert al centre de Sant Cugat del Vallès. Passeja pel barri, parla amb els veïns i ajuda’ls… o fica’t en embolics amb la Guàrdia Urbana.">
+<meta name="theme-color" content="#141413">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="joc/estil.css?v=1">
+</head>
+<body>
+<div id="joc"></div>
+<div id="capa"></div>
+
+<div id="hud">
+  <div class="esq">
+    <div class="xip"><span id="diners">0 €</span></div>
+    <div class="xip enrenou" title="Enrenou: com més en fas, més Guàrdia Urbana et busca"><span>Enrenou</span><div id="enrenou"></div></div>
+    <div id="missio" class="targeta" hidden><b id="missio-titol"></b><span id="missio-text"></span></div>
+  </div>
+  <canvas id="minimapa" width="200" height="200" aria-label="Minimapa"></canvas>
+</div>
+<div id="pista" hidden></div>
+<div id="avis" role="status"></div>
+<div id="fos"></div>
+
+<div id="dialeg" hidden>
+  <div id="dialeg-nom"></div>
+  <p id="dialeg-text"></p>
+  <div id="dialeg-op"></div>
+</div>
+
+<div id="tactil">
+  <div id="pad"><div id="pad-bola"></div></div>
+  <div class="botons"><button id="b-corre">Corre</button><button id="b-empeny">Empeny</button><button id="b-parla">Parla</button></div>
+</div>
+
+<div id="carrega" class="pantalla">
+  <h1><span>/</span>Octavià</h1>
+  <p id="carrega-text">Carregant…</p>
+</div>
+
+<div id="menu" class="pantalla" hidden>
+  <div class="caixa">
+    <p class="etiq">Un joc de /mehillana · Sant Cugat del Vallès</p>
+    <h1><span>/</span>Octavià</h1>
+    <p class="sub">El centre de Sant Cugat, del Monestir a la Torre Blanca. Passeja, parla amb els veïns i ajuda’ls… o fica’t en embolics amb la Guàrdia Urbana.</p>
+    <button id="comenca">Comença</button>
+    <div class="controls">
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> caminar</div>
+      <div><kbd>Maj</kbd> córrer</div>
+      <div><kbd>ratolí</kbd> mirar · <kbd>roda</kbd> zoom</div>
+      <div><kbd>E</kbd> parlar / agafar</div>
+      <div><kbd>F</kbd> empènyer</div>
+      <div><kbd>Esc</kbd> pausa</div>
+    </div>
+    <p class="credits">Mapa: © col·laboradors d’<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) · Personatges: Mixamo, via els exemples de three.js · Motor: three.js</p>
+  </div>
+</div>
+
+<div id="final" class="pantalla" hidden>
+  <div class="caixa">
+    <p class="etiq">Fi de la història</p>
+    <h1>Ja ets del barri</h1>
+    <p class="sub">Has ajudat l’avi Ramon, la Montse, la Laia i la Núria. Diners guanyats: <b id="final-diners"></b>.</p>
+    <p class="sub">Pots continuar passejant per Octavià tant com vulguis.</p>
+    <button id="final-tanca">Continua passejant</button>
+  </div>
+</div>
+
+<script src="joc/octavia.min.js?v=1"></script>
+</body>
+</html>

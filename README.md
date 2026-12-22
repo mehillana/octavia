@@ -1,0 +1,39 @@
+# Octavià
+
+Un joc de món obert al centre de Sant Cugat del Vallès, del Monestir al passeig de la Torre Blanca, fet per [/mehillana](https://github.com/mehillana).
+
+Passeja a peu pel barri, parla amb els veïns i ajuda’ls amb els seus encàrrecs… o fica’t en embolics: si empenys la gent, l’enrenou puja i la Guàrdia Urbana et busca.
+
+## Com es juga
+
+| Tecla | Acció |
+| --- | --- |
+| W A S D | caminar |
+| Maj | córrer |
+| ratolí / roda | mirar / zoom |
+| E | parlar o agafar |
+| F | empènyer |
+| Esc | pausa |
+
+Al mòbil hi ha un joystick i botons a la pantalla.
+
+## Missions
+
+- **La gorra de l’avi**: l’avi Ramon, a la plaça d’Octavià.
+- **Coca calenta**: la Montse del forn necessita que portis una coca a la plaça d’en Coll.
+- **La bici de la Laia**: el Txema li ha pres la bici.
+- **Les torres de la muralla**: la Núria, guia de turisme, et proposa un repte.
+- I el germà Benet, al Monestir, té l’última paraula.
+
+## Com està fet
+
+- El barri es construeix a partir de les dades d’[OpenStreetMap](https://www.openstreetmap.org/copyright) (edificis, carrers, places, arbres i comerços) a `dades/barri.json`.
+- Totes les textures (façanes, panot, asfalt, llambordes, pedra del Monestir…) es dibuixen al navegador.
+- Motor: [three.js](https://threejs.org). El codi és a `src/` i s’empaqueta a `joc/octavia.min.js`.
+
+## Crèdits i llicències
+
+- Codi: MIT, © Eichi (Etienne González Zárate).
+- Dades del mapa: © col·laboradors d’OpenStreetMap, sota llicència ODbL.
+- Personatges i animacions: Mixamo (Adobe), a partir dels exemples de three.js.
+- Tipografies: Mona Sans i JetBrains Mono (SIL Open Font License).
