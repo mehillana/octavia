@@ -13,10 +13,13 @@ Passeja a peu pel barri, parla amb els veïns i ajuda’ls amb els seus encàrre
 | ratolí / roda | mirar / zoom |
 | E | parlar o agafar |
 | F | empènyer |
+| Espai | saltar |
 | M | activa o silencia el so |
 | Esc | pausa |
 
 Al mòbil hi ha un joystick i botons a la pantalla.
+
+També es pot jugar amb comandament (stick esquerre per caminar, A parlar, X empènyer, B saltar, RT córrer) i al mòbil. Al menú hi ha opcions de sensibilitat, eix invertit, càmera automàtica i qualitat.
 
 ## Missions
 
@@ -25,6 +28,10 @@ Al mòbil hi ha un joystick i botons a la pantalla.
 - **La bici de la Laia**: el Txema li ha pres la bici.
 - **Les torres de la muralla**: la Núria, guia de turisme, et proposa un repte.
 - I el germà Benet, al Monestir, té l’última paraula.
+
+## Embolics
+
+Mentre passeges, de tant en tant passa alguna cosa a prop teu: un lladre de bosses, un gos escapat, una turista perduda, un repartidor amb els paquets per terra o dos veïns barallant-se per aparcar. Surten marcats en taronja al minimapa.
 
 ## Com està fet
 
