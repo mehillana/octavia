@@ -14,6 +14,7 @@ Passeja a peu pel barri, parla amb els veïns i ajuda’ls amb els seus encàrre
 | E | parlar o agafar |
 | F | empènyer |
 | Espai | saltar |
+| T | xat (multijugador) |
 | M | activa o silencia el so |
 | Esc | pausa |
 
@@ -35,7 +36,7 @@ Mentre passeges, de tant en tant passa alguna cosa a prop teu: un lladre de boss
 
 ## Multijugador
 
-Octavià té multijugador preparat: quan el servidor de la Raspberry Pi de /mehillana estigui obert a internet (l'adreça es posa a `https://mehillana.github.io/servidor.json`), al menú apareixerà l'opció de jugar amb altra gent i veuràs els altres jugadors passejant pel barri, amb el seu nom a sobre i en verd al minimapa. Mentrestant, el joc es juga sol.
+Octavià té multijugador preparat: quan el servidor de la Raspberry Pi de /mehillana estigui obert a internet (l'adreça es posa a `https://mehillana.github.io/servidor.json`), al menú apareixerà l'opció de jugar amb altra gent i veuràs els altres jugadors passejant pel barri, amb el seu nom a sobre i en verd al minimapa. Amb la tecla T (o el botó Xat al mòbil) pots parlar amb els que tens a prop: el xat amaga paraulotes, telèfons, correus i enllaços, i pots silenciar qualsevol jugador. Mentrestant, el joc es juga sol.
 
 ## Com està fet
 

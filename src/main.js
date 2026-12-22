@@ -55,7 +55,49 @@ let mon, models, jugador, vianants = [], personatges = {}, guardes = [], objecte
 const tecles = {};
 let yaw = Math.PI, pitch = 0.32, dist = 5.2, camProva = null;
 const extres = [];           // altres persones amb qui es pot parlar (fira, converses, embolics…)
-let multi = null, apiServidor = null;
+let multi = null, apiServidor = null, xatObert = false, xatNormes = false;
+// ---------------- Xat de proximitat (multijugador) ----------------
+function liniaXat(nom, text, { id = null, propi = false, sistema = false } = {}) {
+  const log = $('xat-log');
+  const el = document.createElement('div');
+  el.className = 'xat-linia' + (sistema ? ' sistema' : '') + (propi ? ' propi' : '');
+  if (sistema) el.textContent = text;
+  else {
+    const b = document.createElement('b'); b.textContent = nom + ': ';
+    el.append(b, document.createTextNode(text));
+    if (id && !propi) {
+      const s = document.createElement('button'); s.type = 'button'; s.className = 'xat-silencia'; s.textContent = 'silencia'; s.title = 'No vull veure els missatges de ' + nom;
+      s.addEventListener('click', () => { multi.silencia(id); liniaXat('', `Has silenciat ${nom}. Ja no veuràs els seus missatges.`, { sistema: true }); });
+      el.append(s);
+    }
+  }
+  log.append(el);
+  while (log.children.length > 8) log.firstChild.remove();
+  el.dataset.t = performance.now();
+  $('xat').hidden = false;
+}
+function obreXat() {
+  if (!multi?.actiu || xatObert) return;
+  xatObert = true;
+  for (const k in tecles) tecles[k] = false;
+  if (!xatNormes) { xatNormes = true; liniaXat('', 'Xat de proximitat: et llegeixen els jugadors que tens a prop. Sigues amable i no comparteixis dades personals (telèfon, adreça, xarxes).', { sistema: true }); }
+  $('xat').hidden = false; $('xat').classList.add('obert');
+  document.exitPointerLock?.();
+  const inp = $('xat-entrada'); inp.hidden = false; inp.value = ''; inp.focus();
+}
+function tancaXat(enviar) {
+  const inp = $('xat-entrada');
+  if (enviar && inp.value.trim()) multi.diu(inp.value);
+  inp.blur(); inp.hidden = true; $('xat').classList.remove('obert');
+  xatObert = false;
+  if (!estat.pausa && !dialeg && !matchMedia('(pointer: coarse)').matches) renderer.domElement.requestPointerLock?.();
+}
+$('xat-entrada').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); tancaXat(true); }
+  else if (e.key === 'Escape') { e.preventDefault(); tancaXat(false); }
+  e.stopPropagation();
+});
+$('xat-entrada').addEventListener('blur', () => { if (xatObert) setTimeout(() => { if (xatObert && document.activeElement !== $('xat-entrada')) tancaXat(false); }, 150); });
 let embolics = null, gossos = null, converses = null, fira = null, music = null;
 // Opcions del jugador
 const opcions = { sens: 1, invY: false, camAuto: true, qualitat: matchMedia('(pointer: coarse)').matches ? 'baixa' : 'alta' };
@@ -266,6 +308,9 @@ function detingut() {
 
 // ---------------- Entrada ----------------
 addEventListener('keydown', (e) => {
+  // mentre escrius al xat (o a qualsevol camp de text), les tecles no mouen el personatge
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (multi?.actiu && !estat.pausa && !dialeg && (e.code === 'KeyT' || e.code === 'Enter')) { e.preventDefault(); obreXat(); return; }
   tecles[e.code] = true;
   if (estat.pausa) return;
   if (dialeg) { if (/^Digit[1-9]$/.test(e.code)) triaOpcio(+e.code.slice(5) - 1); if (e.code === 'Escape') tancaDialeg(); return; }
@@ -281,7 +326,7 @@ addEventListener('mousemove', (e) => {
   ultimaCam = performance.now();
 });
 addEventListener('wheel', (e) => { dist = Math.max(2.4, Math.min(12, dist + e.deltaY * 0.004)); }, { passive: true });
-document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !dialeg && !estat.pausa && !estat.final) pausa(true); });
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !dialeg && !xatObert && !estat.pausa && !estat.final) pausa(true); });
 
 // Controls tàctils
 const toc = { x: 0, z: 0, actiu: false };
@@ -303,6 +348,7 @@ function tactil() {
   $('joc').addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; if (t.clientX > innerWidth * 0.45) ult = { id: t.identifier, x: t.clientX, y: t.clientY }; }, { passive: true });
   $('joc').addEventListener('touchmove', (e) => { for (const t of e.changedTouches) if (ult && t.identifier === ult.id) { yaw -= (t.clientX - ult.x) * 0.006 * opcions.sens; pitch = Math.max(-0.25, Math.min(1.1, pitch + (t.clientY - ult.y) * 0.005 * opcions.sens * (opcions.invY ? -1 : 1))); ultimaCam = performance.now(); ult.x = t.clientX; ult.y = t.clientY; } }, { passive: true });
   $('b-parla').addEventListener('touchstart', (e) => { e.preventDefault(); if (!dialeg) interactua(); }, { passive: false });
+  $('b-xat').addEventListener('touchstart', (e) => { e.preventDefault(); obreXat(); }, { passive: false });
   $('b-salta').addEventListener('touchstart', (e) => { e.preventDefault(); salta(); }, { passive: false });
   $('b-empeny').addEventListener('touchstart', (e) => { e.preventDefault(); if (!dialeg) empeny(); }, { passive: false });
   $('b-corre').addEventListener('touchstart', (e) => { e.preventDefault(); tecles.ShiftLeft = !tecles.ShiftLeft; $('b-corre').classList.toggle('on', tecles.ShiftLeft); }, { passive: false });
@@ -462,6 +508,7 @@ function bucle() {
     if (estat.comencat) embolics?.update(dt);
   }
   multi?.update(dt, jugador, radiVis);
+  if (!xatObert) for (const el of $('xat-log').children) el.classList.toggle('vella', performance.now() - el.dataset.t > 20000);
   if (coloms && !estat.pausa) coloms.update(dt, jugador, tecles.ShiftLeft || tecles.ShiftRight, so);
   {
     const mogut = Math.hypot(jugador.x - ultPos[0], jugador.z - ultPos[1]) / Math.max(dt, 1e-4); ultPos[0] = jugador.x; ultPos[1] = jugador.z;
@@ -707,7 +754,14 @@ async function inicia() {
     afegeixObjecte: (o) => objectes.push(o), treuObjecte: (o) => { objectes = objectes.filter(x => x !== o); }, extres, obreDialeg: obreDialegObj,
     placa: monestir.placa, so, targeta: targetaEmbolic });
   multi = new Multijugador({ escena, models, Persona, capa: $('capa'), camera });
+  multi.onDiu = (persona, nom, text, propi, id) => {
+    liniaXat(nom, text, { id, propi });
+    bombolla(propi ? jugador : persona || jugador, text, 4.5);
+    if (!propi) so.pluck(880, 0.12);
+  };
+  multi.onAvis = (text) => liniaXat('', text, { sistema: true });
   multi.onCanvi = () => {
+    $('b-xat').hidden = !multi.actiu;
     const el = $('online');
     el.hidden = !multi.actiu;
     el.textContent = multi.nombre === 1 ? 'En línia · només tu' : `En línia · ${multi.nombre} jugadors`;

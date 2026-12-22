@@ -26,12 +26,25 @@ export class Multijugador {
     this.altres = new Map();   // id -> { p, etiqueta, obj:{x,z,r,a,y} }
     this.ws = null; this.id = null; this.t = 0; this.actiu = false; this.reintents = 0;
     this.onCanvi = () => {};
+    this.onDiu = () => {};      // (persona o null, nom, text, propi)
+    this.onAvis = () => {};
+    this.silenciats = new Set();
   }
   get nombre() { return this.actiu ? this.altres.size + 1 : 0; }
 
   connecta(api, nom, aspecte) {
     this.api = api; this.nom = nom; this.aspecte = aspecte; this.volConnectat = true;
     this._obre();
+  }
+  diu(text) {
+    text = String(text || '').trim().slice(0, 100);
+    if (!text || !this.actiu || this.ws.readyState !== 1) return false;
+    this.ws.send(JSON.stringify({ t: 'diu', text }));
+    return true;
+  }
+  silencia(id) {
+    this.silenciats.add(id);
+    const a = this.altres.get(id); if (a) a.etiqueta.classList.add('silenciat');
   }
   desconnecta() {
     this.volConnectat = false;
@@ -52,6 +65,12 @@ export class Multijugador {
       let m; try { m = JSON.parse(e.data); } catch { return; }
       if (m.t === 'benvinguda') this.id = m.id;
       else if (m.t === 'estat') this._estat(m.j);
+      else if (m.t === 'avis') this.onAvis(m.text);
+      else if (m.t === 'diu') {
+        if (this.silenciats.has(m.id)) return;
+        const propi = m.id === this.id;
+        this.onDiu(propi ? null : this.altres.get(m.id)?.p || null, m.nom, m.text, propi, m.id);
+      }
     };
     ws.onclose = () => {
       this.actiu = false; this._buida(); this.onCanvi();

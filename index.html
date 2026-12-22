@@ -42,6 +42,7 @@
     <button id="so" class="xip" type="button" aria-pressed="false">🔊</button>
   </div>
 </div>
+<div id="xat" hidden><div id="xat-log" aria-live="polite"></div><input id="xat-entrada" maxlength="100" placeholder="Escriu i prem Enter (Esc per tancar)" autocomplete="off" hidden></div>
 <div id="carrer" hidden></div>
 <div id="pista" hidden></div>
 <div id="avis" role="status"></div>
@@ -55,7 +56,7 @@
 
 <div id="tactil">
   <div id="pad"><div id="pad-bola"></div></div>
-  <div class="botons"><button id="b-corre">Corre</button><button id="b-salta">Salta</button><button id="b-empeny">Empeny</button><button id="b-parla">Parla</button></div>
+  <div class="botons"><button id="b-corre">Corre</button><button id="b-salta">Salta</button><button id="b-xat" hidden>Xat</button><button id="b-empeny">Empeny</button><button id="b-parla">Parla</button></div>
 </div>
 
 <div id="carrega" class="pantalla">
@@ -82,6 +83,7 @@
       <div><kbd>Espai</kbd> saltar</div>
       <div><kbd>🎮</kbd> també amb comandament</div>
       <div><kbd>M</kbd> so</div>
+      <div><kbd>T</kbd> xat (multijugador)</div>
       <div><kbd>Esc</kbd> pausa</div>
     </div>
     <details class="opcions">
@@ -105,6 +107,6 @@
   </div>
 </div>
 
-<script src="joc/octavia.min.js?v=4"></script>
+<script src="joc/octavia.min.js?v=5"></script>
 </body>
 </html>

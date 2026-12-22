@@ -82,3 +82,16 @@ body.tactil .controls { display: none; }
 .multi input[type=text], .multi input:not([type]) { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid #ccc; flex: 1; min-width: 160px; }
 #online { font-size: .85rem; font-weight: 700; color: #1f7a3a; }
 .etiqueta-jugador { position: fixed; left: 0; top: 0; pointer-events: none; background: rgba(20,20,19,.78); color: #fff; font: 700 .78rem var(--font); padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+
+#xat { position: fixed; left: 16px; bottom: 26px; width: min(420px, 70vw); display: grid; gap: 6px; z-index: 5; }
+#xat-log { display: grid; gap: 4px; }
+.xat-linia { background: rgba(20,20,19,.72); color: #fff; padding: 5px 10px; border-radius: 10px; font-size: .9rem; line-height: 1.35; transition: opacity .6s; word-break: break-word; }
+.xat-linia b { color: #ffd27a; }
+.xat-linia.propi b { color: #9fe0b0; }
+.xat-linia.sistema { background: rgba(250,248,244,.92); color: #333; font-size: .82rem; }
+.xat-linia.vella { opacity: 0; }
+#xat.obert .xat-linia.vella { opacity: 1; }
+.xat-silencia { margin-left: 8px; font: 600 .72rem var(--font); background: transparent; color: #ccc; border: 1px solid #666; border-radius: 99px; padding: 0 7px; cursor: pointer; pointer-events: auto; }
+#xat-entrada { font: inherit; padding: 9px 12px; border-radius: 10px; border: 2px solid var(--vermell); background: #fff; }
+.etiqueta-jugador.silenciat { opacity: .45; }
+body.tactil #xat { bottom: 150px; }
