@@ -115,7 +115,8 @@ export function fites(escena, mon, dades, monestir) {
   // --- Rètols dels edificis amb nom ---
   const fetes = new Set();
   for (const ed of mon.edificis) {
-    if (!ed.n || fetes.has(ed.n) || /Esgl/.test(ed.n)) continue;
+    // només llocs públics i monuments: cap nom de botiga ni de negoci
+    if (!ed.n || fetes.has(ed.n) || /Esgl/.test(ed.n) || !/Mercat|Casa de Cultura|Palau|Turisme|Monestir|Museu|Sala |Casa museu|Torre|Biblioteca|Ajuntament|Escola|Claustre/.test(ed.n)) continue;
     // la paret més llarga que dona a un carrer (lluny d'altres edificis)
     let millor = null;
     const pp = ed.p, ccw = area(pp) > 0;

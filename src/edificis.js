@@ -290,6 +290,21 @@ export function construeixEdificis(blocs, { grup, col, materials, tPlantaBaixa }
     for (let k = 0; k < pp.count; k++) uv.push(pp.getX(k) / 4, pp.getZ(k) / 4);
     tp.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     tp.setAttribute('tint', new THREE.Float32BufferAttribute(new Array(pp.count * 3).fill(1), 3));
+    // teulada a quatre aigües per a les cases petites del nucli antic (si la planta és convexa)
+    if (estil === 'antic' && Math.abs(a) < 320 && !b.part) {
+      const conv = p.every((q, i) => { const r2 = p[(i + 1) % p.length]; return ((r2[0] - q[0]) * (cz - q[1]) - (r2[1] - q[1]) * (cx - q[0])) * (ccw ? 1 : -1) > 0; });
+      if (conv) {
+        const ap = [cx, h + Math.min(2.4, 0.9 + Math.sqrt(Math.abs(a)) * 0.09), cz];
+        for (let i = 0; i < p.length; i++) {
+          let A = p[i], B = p[(i + 1) % p.length]; if (ccw) [A, B] = [B, A];
+          const n0 = M.teula.pos.length / 3, l = Math.hypot(B[0] - A[0], B[1] - A[1]);
+          M.teula.pos.push(A[0], h + 0.02, A[1], B[0], h + 0.02, B[1], ...ap);
+          M.teula.uv.push(0, 0, l / 2, 0, l / 4, 1.2); M.teula.tint.push(1, 1, 1, 1, 1, 1, 0.92, 0.92, 0.92);
+          M.teula.idx.push(n0, n0 + 1, n0 + 2);
+        }
+        return;
+      }
+    }
     const desti = estil === 'antic' || estil === 'pedra' ? M.teula : M.terrat;
     const g = tp.toNonIndexed(); const gp = g.attributes.position, gu = g.attributes.uv;
     for (let k = 0; k < gp.count; k += 3) {

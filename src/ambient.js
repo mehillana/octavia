@@ -17,15 +17,15 @@ function distPolilinia(x, z, p) {
   return [bd, seg];
 }
 // Desplaça una polilínia cap a la dreta (sentit de la marxa) una distància d
-function desplaca(p, d) {
+export function desplaca(p, d) {
   return p.map((q, i) => {
     const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)];
     const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
     return [q[0] - dz / l * d, q[1] + dx / l * d];
   });
 }
-function mesura(p) { const c = [0]; for (let i = 1; i < p.length; i++) c.push(c[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return c; }
-function enPunt(p, c, s) {
+export function mesura(p) { const c = [0]; for (let i = 1; i < p.length; i++) c.push(c[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return c; }
+export function enPunt(p, c, s) {
   s = Math.max(0, Math.min(c[c.length - 1], s));
   let i = 1; while (i < c.length - 1 && c[i] < s) i++;
   const a = p[i - 1], b = p[i], l = c[i] - c[i - 1] || 1, t = (s - c[i - 1]) / l;
@@ -49,8 +49,8 @@ function paretPropera(edificis, x, z, maxD = 8, minL = 2.5) {
 }
 
 // ======================= Cotxes =======================
-const PINTURES = [0xf2f2f0, 0xf2f2f0, 0xbfc3c7, 0xbfc3c7, 0x1c1d20, 0x1c1d20, 0x8f1d1d, 0x1f3f7a, 0x5b6168, 0x2f4a3a, 0xc9b38a, 0x7a1f3d, 0xe0a020];
-function geometriaCotxe(llarg = 4.2, ample = 1.76) {
+export const PINTURES = [0xf2f2f0, 0xf2f2f0, 0xbfc3c7, 0xbfc3c7, 0x1c1d20, 0x1c1d20, 0x8f1d1d, 0x1f3f7a, 0x5b6168, 0x2f4a3a, 0xc9b38a, 0x7a1f3d, 0xe0a020];
+export function geometriaCotxe(llarg = 4.2, ample = 1.76) {
   const k = llarg / 4.2;
   const perfil = [[-2.1, 0.32], [2.1, 0.32], [2.15, 0.62], [2.05, 0.8], [1.25, 0.95], [0.5, 1.42], [-1.05, 1.46], [-1.8, 1.05], [-2.12, 0.95], [-2.16, 0.6]];
   const vidre = [[1.18, 0.99], [0.52, 1.37], [-1.0, 1.41], [-1.72, 1.04]];
@@ -554,6 +554,29 @@ export class So {
     const fl = ctx.createBiquadFilter(); fl.type = tipus; fl.frequency.value = f; fl.Q.value = 1.2;
     const g = ctx.createGain(), t = ctx.currentTime; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     s.connect(fl).connect(g).connect(this.mestre); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+  }
+  // sirena de la Guàrdia Urbana (0 = apagada, 0-1 = volum)
+  sirena(vol) {
+    if (!this.actiu) return;
+    if (!this.oSir) {
+      const ctx = this.ctx; this.oSir = ctx.createOscillator(); this.oSir.type = 'triangle'; this.oSir.frequency.value = 700;
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.9; const lg = ctx.createGain(); lg.gain.value = 180; lfo.connect(lg).connect(this.oSir.frequency); lfo.start();
+      this.gSir = ctx.createGain(); this.gSir.gain.value = 0; this.oSir.connect(this.gSir).connect(this.mestre); this.oSir.start();
+    }
+    this.gSir.gain.setTargetAtTime(vol * 0.09, this.ctx.currentTime, 0.2);
+  }
+  // motor del vehicle que condueixes (v = velocitat, tipus 'cotxe' | 'patinet' | 'bici' | null)
+  motor(v, tipus) {
+    if (!this.actiu) return;
+    if (!this.oMot) {
+      const ctx = this.ctx; this.oMot = ctx.createOscillator(); this.oMot.type = 'sawtooth';
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420;
+      this.gMot = ctx.createGain(); this.gMot.gain.value = 0; this.oMot.connect(f).connect(this.gMot).connect(this.mestre); this.oMot.start();
+    }
+    const t = this.ctx.currentTime;
+    if (tipus === 'cotxe') { this.oMot.frequency.setTargetAtTime(38 + Math.abs(v) * 7, t, 0.1); this.gMot.gain.setTargetAtTime(0.07, t, 0.2); }
+    else if (tipus === 'patinet') { this.oMot.frequency.setTargetAtTime(180 + Math.abs(v) * 30, t, 0.1); this.gMot.gain.setTargetAtTime(Math.min(0.025, Math.abs(v) * 0.005), t, 0.2); }
+    else this.gMot.gain.setTargetAtTime(0, t, 0.2);
   }
   pas(corre) { this.cop(corre ? 900 : 650 + Math.random() * 200, corre ? 0.07 : 0.05, corre ? 0.22 : 0.14); }
   aleteig(f) { for (let i = 0; i < 6; i++) setTimeout(() => this.cop(1800, 0.04, 0.12 * f), i * 45); }

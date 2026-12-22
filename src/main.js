@@ -7,6 +7,9 @@ import { GossosAmbAmo, Converses, Fira, Music, SALUTACIONS } from './vida.js';
 import { Embolics } from './embolics.js';
 import { Multijugador, servidorDisponible } from './multijugador.js';
 import { fites } from './fites.js';
+import { Vehicles } from './vehicles.js';
+import { Historia } from './historia.js';
+import { CagaTio, Castanyera } from './minijocs.js';
 import { Transit, NomsCarrers, llumsNadal, arbreNadal, terrasses, Coloms, monestir, So } from './ambient.js';
 
 const $ = (id) => document.getElementById(id);
@@ -54,7 +57,7 @@ const estat = {
 };
 let mon, models, jugador, vianants = [], personatges = {}, guardes = [], objectes = [];
 const tecles = {};
-let yaw = Math.PI, pitch = 0.32, dist = 5.2, camProva = null;
+let yaw = Math.PI, pitch = 0.32, distBase = 5.2, distVeh = 0, camProva = null;
 const extres = [];           // altres persones amb qui es pot parlar (fira, converses, embolics…)
 let multi = null, apiServidor = null, xatObert = false, xatNormes = false;
 // ---------------- Xat de proximitat (multijugador) ----------------
@@ -100,6 +103,7 @@ $('xat-entrada').addEventListener('keydown', (e) => {
 });
 $('xat-entrada').addEventListener('blur', () => { if (xatObert) setTimeout(() => { if (xatObert && document.activeElement !== $('xat-entrada')) tancaXat(false); }, 150); });
 let embolics = null, gossos = null, converses = null, fira = null, music = null;
+let vehicles = null, historia = null, minijoc = null, ctx = null, tioCast = [];
 // Opcions del jugador
 const opcions = { sens: 1, invY: false, camAuto: true, qualitat: matchMedia('(pointer: coarse)').matches ? 'baixa' : 'alta' };
 try { Object.assign(opcions, JSON.parse(localStorage.getItem('octavia-opcions') || '{}')); } catch { }
@@ -179,13 +183,31 @@ function missio(titol, text, lloc) {
   $('missio').hidden = !titol;
   if (titol) { $('missio-titol').textContent = titol; $('missio-text').textContent = text; }
 }
+function crono(t) {
+  const el = $('crono');
+  if (t == null) { el.hidden = true; return; }
+  t = Math.max(0, t); el.hidden = false;
+  el.textContent = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  el.classList.toggle('urgent', t < 15);
+}
+function calma() {
+  estat.enrenou = 0; estat.calmTemps = 0; pintaEnrenou();
+  for (const g of guardes) if (!g.retirat) { g.retirat = true; }
+  vehicles?.retiraPolicia();
+}
+function obreMinijoc(Classe, preu, premi) {
+  if (estat.diners < preu) { avis(`Costa ${preu} € i no en tens prou`); return; }
+  diners(-preu); document.exitPointerLock?.();
+  minijoc = new Classe((punts) => { minijoc = null; if (punts != null) premi(punts); if (!estat.pausa) renderer.domElement.requestPointerLock?.(); });
+}
+$('minijoc-surt').addEventListener('click', () => minijoc?.surt());
 let avisT = 0;
 function avis(t) { const a = $('avis'); a.textContent = t; a.classList.add('visible'); clearTimeout(avisT); avisT = setTimeout(() => a.classList.remove('visible'), 2600); }
 function pintaEnrenou() { $('enrenou').innerHTML = [0, 1, 2].map(i => `<i class="${i < estat.enrenou ? 'on' : ''}"></i>`).join(''); }
 
 let dialeg = null;
 function obreDialeg(id, persona) {
-  const d = DIALEGS[id]();
+  const d = historia?.dialeg(id) || DIALEGS[id]();
   dialeg = { id, persona, d };
   if (persona) persona.parlant = true;
   $('dialeg-nom').textContent = d.nom;
@@ -303,7 +325,10 @@ function detingut() {
   diners(-20);
   estat.enrenou = 0; pintaEnrenou();
   for (const g of guardes) { escena.remove(g.arrel); } guardes = [];
+  if (vehicles?.actual) { vehicles.actual.v = 0; vehicles.baixa(); }
+  vehicles?.retiraPolicia();
   const [x, z] = aprop(LLOCS.inici); jugador.arrel.position.set(x, 0, z);
+  historia?.detingut();
   $('fos').classList.add('visible'); setTimeout(() => $('fos').classList.remove('visible'), 900);
 }
 
@@ -311,6 +336,7 @@ function detingut() {
 addEventListener('keydown', (e) => {
   // mentre escrius al xat (o a qualsevol camp de text), les tecles no mouen el personatge
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (minijoc) { minijoc.tecla(e, true); return; }
   if (multi?.actiu && !estat.pausa && !dialeg && (e.code === 'KeyT' || e.code === 'Enter')) { e.preventDefault(); obreXat(); return; }
   tecles[e.code] = true;
   if (estat.pausa) return;
@@ -319,15 +345,15 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyF') empeny();
   if (e.code === 'Space') { e.preventDefault(); salta(); }
 });
-addEventListener('keyup', (e) => { tecles[e.code] = false; });
+addEventListener('keyup', (e) => { tecles[e.code] = false; if (minijoc) minijoc.tecla(e, false); });
 renderer.domElement.addEventListener('click', () => { if (!estat.pausa && !dialeg) renderer.domElement.requestPointerLock?.(); });
 addEventListener('mousemove', (e) => {
   if (document.pointerLockElement !== renderer.domElement) return;
   yaw -= e.movementX * 0.0025 * opcions.sens; pitch = Math.max(-0.25, Math.min(1.1, pitch + e.movementY * 0.0022 * opcions.sens * (opcions.invY ? -1 : 1)));
   ultimaCam = performance.now();
 });
-addEventListener('wheel', (e) => { dist = Math.max(2.4, Math.min(12, dist + e.deltaY * 0.004)); }, { passive: true });
-document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !dialeg && !xatObert && !estat.pausa && !estat.final) pausa(true); });
+addEventListener('wheel', (e) => { distBase = Math.max(2.4, Math.min(12, distBase + e.deltaY * 0.004)); }, { passive: true });
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !dialeg && !xatObert && !minijoc && !estat.pausa && !estat.final) pausa(true); });
 
 // Controls tàctils
 const toc = { x: 0, z: 0, actiu: false };
@@ -365,13 +391,16 @@ function mesProper(maxD) {
   return millor;
 }
 function interactua() {
-  const m = mesProper(2.4); if (!m) return;
+  if (vehicles?.actual) { vehicles.baixa(); return; }
+  const m = mesProper(2.4);
+  if (!m) { const v = vehicles?.proper(jugador.x, jugador.z); if (v) { velJ.set(0, 0); vehicles.puja(v); } return; }
   if (m.tipus === 'personatge') { if (m.p.caigut > 0) return; obreDialeg(m.id, m.p); }
   else if (m.tipus === 'vianant') { if (m.p.caigut > 0 || m.p.fugint > 0) return; parlaVianant(m.p); }
   else if (m.tipus === 'extra') { if (m.p.caigut > 0) return; obreDialegObj(m.e.dialeg(), m.p.arrel ? m.p : null); }
   else if (m.tipus === 'objecte') { if (m.o.agafa()) { m.o.obj.visible = false; escena.remove(m.o.marc); objectes = objectes.filter(x => x !== m.o); } }
 }
 function empeny() {
+  if (vehicles?.actual) return;
   if (jugador.empenta > 0 || jugador.caigut > 0) return;
   jugador.empenta = 0.45;
   const dx = Math.sin(jugador.rumb), dz = Math.cos(jugador.rumb);
@@ -403,6 +432,7 @@ function cop(p, dx, dz) {
 }
 
 function atropella(dx, dz) {
+  if (vehicles?.actual) { vehicles.actual.v *= -0.2; so.cop(140, 0.3, 0.5, 'lowpass'); return; }
   const l = Math.hypot(dx, dz) || 1;
   jugador.caigut = 2.2;
   const [x, z] = mon.col.resol(jugador.x + dx / l * 1.4, jugador.z + dz / l * 1.4, 0.32); jugador.arrel.position.set(x, 0, z);
@@ -438,7 +468,10 @@ function pintaMinimapa() {
   if (missioActual?.lloc) punt(missioActual.lloc, '#e63946', 7);
   marcsTorres.forEach((m, i) => { if (m && !estat.torresVistes.has(i)) punt([m.x, m.z], '#f4b400', 6); });
   for (const o of objectes) if (o.obj.visible && o.id !== 'embolic') punt([o.x, o.z], '#e63946', 6);
+  if (vehicles) for (const v of vehicles.llista) if (!v.ocupat && Math.hypot(v.x - jugador.x, v.z - jugador.z) < 110) { const [a, b] = fonsMapa.P([v.x, v.z]); x.fillStyle = v.tipus === 'bici' ? '#d6302b' : v.tipus === 'patinet' ? '#1f9d55' : '#2a9d8f'; x.fillRect(a - 3, b - 3, 6, 6); }
   if (embolics) for (const m of embolics.marques()) punt([m.x, m.z], m.color, 7);
+  if (historia) for (const m of historia.marques()) punt([m.x, m.z], m.color, 7);
+  if (vehicles) for (const m of vehicles.marques()) punt([m.x, m.z], m.color, 6);
   if (multi?.actiu) for (const o of multi.altres.values()) punt([o.p.x, o.p.z], '#1f9d55', 4);
   x.restore();
   // jugador al centre
@@ -494,7 +527,7 @@ function bucle() {
   rellotge.update(); const dt = Math.min(0.05, rellotge.getDelta());
   if (!jugador) return;
   llegeixComandament(dt);
-  if (!estat.pausa && !dialeg) mouJugador(dt);
+  if (!estat.pausa && !dialeg && !minijoc) mouJugador(dt);
   else { jugador.anim('Idle'); velJ.set(0, 0); }
   actualitzaSalt(dt);
   jugador.update(dt);
@@ -514,9 +547,13 @@ function bucle() {
     if (p.parlant || Math.hypot(p.x - jugador.x, p.z - jugador.z) < 4) p.mira(jugador.x, jugador.z, dt, 4);
     p.anim('Idle'); p.update(dt);
   }
+  for (const p of tioCast) { if (Math.hypot(p.x - jugador.x, p.z - jugador.z) < 6) p.mira(jugador.x, jugador.z, dt, 4); p.anim('Idle'); p.update(dt); }
   actualitzaGuardes(dt);
   comprovaLlocs();
   if (transit && !estat.pausa) transit.update(dt, jugador, vianants, { cop: (p, dx, dz) => atropella(dx, dz), clàxon: (c) => so.clàxon(Math.max(0.05, 1 - Math.hypot(c.x - jugador.x, c.z - jugador.z) / 40)) });
+  if (vehicles?.actual) { const v = vehicles.actual; v.x = jugador.x; v.z = jugador.z; v.sync(); }
+  if (!estat.pausa && !dialeg && !minijoc && estat.comencat) { historia?.update(dt); vehicles?.updatePolicia(dt, detingut); }
+  else if (!vehicles?.actual) so.motor?.(0, null);
   if (!estat.pausa) {
     gossos?.update(dt, jugador, mon.col, so);
     converses?.update(dt, jugador);
@@ -533,7 +570,9 @@ function bucle() {
     so.update(dt, { jugador, caminant: mogut > 0.8 && !estat.pausa, corrent: mogut > 3, cotxes: transit ? transit.propers(jugador) : [], gentAprop, campanar: monestir.campanar });
   }
   if (noms && (carrerT -= dt) <= 0) { carrerT = 0.3; const pl = monestir.placa; mostraCarrer(pl && Math.hypot(pl[0] - jugador.x, pl[1] - jugador.z) < 22 ? 'Plaça d’Octavià' : (fites.on?.(jugador.x, jugador.z) || noms.on(jugador.x, jugador.z))); }
-  // càmera en tercera persona amb col·lisió simple
+  // càmera en tercera persona amb col·lisió simple (més lluny si vas en vehicle)
+  distVeh += ((vehicles?.actual ? vehicles.actual.t.cam : 0) - distVeh) * Math.min(1, dt * 3);
+  const dist = distBase + Math.max(0, distVeh - 4.5);
   const cx = jugador.x - Math.sin(yaw) * Math.cos(pitch) * dist, cz = jugador.z - Math.cos(yaw) * Math.cos(pitch) * dist;
   let d = dist;
   if (mon.col.dins(cx, cz)) { for (let k = dist; k > 1.2; k -= 0.3) { const tx = jugador.x - Math.sin(yaw) * Math.cos(pitch) * k, tz = jugador.z - Math.cos(yaw) * Math.cos(pitch) * k; if (!mon.col.dins(tx, tz)) { d = k; break; } } }
@@ -546,9 +585,12 @@ function bucle() {
   llumSol.position.set(jugador.x + sol.x * 150, sol.y * 150, jugador.z + sol.z * 150);
   llumSol.target.position.set(jugador.x, 0, jugador.z);
   // indicació d'interacció
-  const m = !dialeg && !estat.pausa ? mesProper(2.4) : null;
+  const m = !dialeg && !estat.pausa && !vehicles?.actual ? mesProper(2.4) : null;
   const pista = $('pista');
-  if (m) { pista.hidden = false; pista.innerHTML = `<kbd>E</kbd> ${m.tipus === 'objecte' ? 'Agafa' : 'Parla amb ' + (m.tipus === 'personatge' ? m.p.nom : m.tipus === 'extra' ? (m.p.nom || 'la persona') : 'el veí')}`; } else pista.hidden = true;
+  const vp2 = !m && !dialeg && !estat.pausa && !vehicles?.actual ? vehicles?.proper(jugador.x, jugador.z) : null;
+  if (vehicles?.actual && !estat.pausa && !dialeg) { pista.hidden = false; pista.innerHTML = `<kbd>E</kbd> Baixa · <kbd>Maj</kbd> turbo · ${Math.round(Math.abs(vehicles.actual.v) * 3.6)} km/h`; }
+  else if (vp2) { pista.hidden = false; pista.innerHTML = `<kbd>E</kbd> Puja ${vp2.t.nom.replace(/^(la|el) /, 'a $1 ').replace('a el', 'al')}${vp2.lloguer && !vp2.pagat ? ` (lloguer ${vp2.t.preu} €)` : ''}`; }
+  else if (m) { pista.hidden = false; pista.innerHTML = `<kbd>E</kbd> ${m.tipus === 'objecte' ? 'Agafa' : 'Parla amb ' + (m.tipus === 'personatge' ? m.p.nom : m.tipus === 'extra' ? (m.p.nom || 'la persona') : 'el veí')}`; } else pista.hidden = true;
   pintaBombolles(dt);
   pintaMinimapa();
   renderer.render(escena, camera);
@@ -557,10 +599,25 @@ function bucle() {
 const velJ = new THREE.Vector2();
 let salt = null;
 function salta() {
+  if (vehicles?.actual) return;
   if (!jugador || salt || jugador.caigut > 0 || estat.pausa || dialeg) return;
   salt = { t: 0 }; so.cop(500, 0.05, 0.15);
 }
 function mouJugador(dt) {
+  if (vehicles?.actual) {
+    let accel = (tecles.KeyW || tecles.ArrowUp ? 1 : 0) - (tecles.KeyS || tecles.ArrowDown ? 1 : 0);
+    let gir = (tecles.KeyA || tecles.ArrowLeft ? 1 : 0) - (tecles.KeyD || tecles.ArrowRight ? 1 : 0);
+    if (toc.actiu) { accel = -toc.z; gir = -toc.x; }
+    if (comandament.actiu && (Math.abs(comandament.z) > 0.18 || Math.abs(comandament.x) > 0.18)) { accel = -comandament.z; gir = -comandament.x; }
+    vehicles.condueix(dt, { accel, gir, turbo: !!(tecles.ShiftLeft || tecles.ShiftRight || comandament.corre) });
+    velJ.set(0, 0);
+    const v = vehicles.actual;
+    if (opcions.camAuto && Math.abs(v.v) > 0.8 && performance.now() - ultimaCam > 900) {
+      let d = v.rumb + (v.v < 0 ? Math.PI : 0) - yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      yaw += d * Math.min(1, dt * 3);
+    }
+    return;
+  }
   if (jugador.caigut > 0) { velJ.set(0, 0); return; }
   let fx = 0, fz = 0;
   if (tecles.KeyW || tecles.ArrowUp) fz += 1; if (tecles.KeyS || tecles.ArrowDown) fz -= 1;
@@ -593,7 +650,7 @@ function mouJugador(dt) {
   }
 }
 function actualitzaSalt(dt) {
-  if (!salt) { jugador.arrel.position.y = 0; return; }
+  if (!salt) { jugador.arrel.position.y = vehicles?.actual ? vehicles.actual.t.alt : 0; return; }
   salt.t += dt; const T = 0.55, h = 0.5, t = salt.t / T;
   jugador.arrel.position.y = t < 1 ? 4 * h * t * (1 - t) : 0;
   if (t >= 1) { salt = null; so.cop(260, 0.06, 0.2, 'lowpass'); }
@@ -634,7 +691,7 @@ function actualitzaGuardes(dt) {
     const dx = jugador.x - g.x, dz = jugador.z - g.z, d = Math.hypot(dx, dz);
     const veu = d < 30 && mon.col.visio(g.x, g.z, jugador.x, jugador.z);
     if (veu) algunVeu = true;
-    if (d < 1.25 && jugador.caigut <= 0) { detingut(); return; }
+    if (d < (vehicles?.actual ? 2.2 : 1.25) && jugador.caigut <= 0 && (!vehicles?.actual || Math.abs(vehicles.actual.v) < 2)) { detingut(); return; }
     const v = 4.1;
     const [x, z] = mon.col.resol(g.x + dx / d * v * dt, g.z + dz / d * v * dt, 0.35);
     g.arrel.position.set(x, 0, z); g.mira(jugador.x, jugador.z, dt, 8); g.anim('Run');
@@ -691,8 +748,9 @@ $('comenca').addEventListener('click', () => {
   }
   if (multi?.volConnectat && !$('multi-si').checked) multi.desconnecta();
 });
-$('comenca').addEventListener('click', () => { so.inicia(); pausa(false); if (!estat.comencat) { estat.comencat = true; avis('Parla amb la gent del barri (E). Busca els punts blaus al mapa.'); } $('comenca').textContent = 'Continua'; });
-function final() {
+$('comenca').addEventListener('click', () => { so.inicia(); pausa(false); if (!estat.comencat) { estat.comencat = true; avis('El germà Benet t’espera al Monestir. Parla amb la gent (E) i busca els punts blaus al mapa.'); } $('comenca').textContent = 'Continua'; });
+function final(text) {
+  if (text) $('final-text').textContent = text;
   $('final').hidden = false; document.exitPointerLock?.();
   $('final-diners').textContent = estat.diners + ' €';
 }
@@ -770,7 +828,26 @@ async function inicia() {
   }
   embolics = new Embolics({ escena, mon, models, Persona, get jugador() { return jugador; }, vianants, bombolla, avis, diners, puja, marcador,
     afegeixObjecte: (o) => objectes.push(o), treuObjecte: (o) => { objectes = objectes.filter(x => x !== o); }, extres, obreDialeg: obreDialegObj,
-    placa: monestir.placa, so, targeta: targetaEmbolic });
+    placa: monestir.placa, so, targeta: targetaEmbolic, transit, crono, ocupat: () => historia?.actiu || !!minijoc });
+  ctx = { escena, mon, models, Persona, transit, dades, estat, personatges, LLOCS, extres, so, monestir,
+    get jugador() { return jugador; }, get vehicles() { return vehicles; },
+    aprop, marcador, avis, diners, missio, bombolla, crono, puja, cop, calma, final, obreDialeg,
+    atropellables: () => [...vianants, ...guardes, ...extres.map(e => e.p).filter(p => p instanceof Persona)],
+    detingutHistoria: () => detingut() };
+  vehicles = new Vehicles(ctx);
+  historia = new Historia(ctx);
+  if (fc) {
+    // minijocs a la fira
+    const ax = -fc.nz, az = fc.nx, c0 = [fc.mx + fc.nx * 30, fc.mz + fc.nz * 30];
+    const posa = (nom, op, s) => { const p = new Persona(models, { nom, ...op }); const [x, z] = mon.col.resol(c0[0] + ax * s, c0[1] + az * s, 0.5); p.arrel.position.set(x, 0, z); p.rumb = Math.atan2(-fc.nx, -fc.nz); p.arrel.rotation.y = p.rumb; escena.add(p.arrel); return p; };
+    const tio = posa('Pere, del tió', { tipus: 'home', alcada: 1.76, vestit: { dalt: 0xa0302a, baix: 0x3a3028, barret: 0xa0302a, barba: 0x6a5040 } }, -8);
+    const cast = posa('Castanyera', { tipus: 'noia', alcada: 1.6, color: 0x7a5a3a, variant: 0.7 }, 8);
+    extres.push({ p: tio, dialeg: () => ({ nom: 'Pere, del tió', text: 'Vols fer cagar el tió? Un euro, deu cops de bastó. Com més bé piquis, més regals!', op: [
+      ['Jugar (1 €)', () => setTimeout(() => obreMinijoc(CagaTio, 1, (p) => { const g = Math.floor(p / 4); if (g) diners(g); avis(g ? `El tió t’ha cagat ${g} €!` : 'Aquesta vegada el tió no ha cagat res…'); }), 50)], ['Ara no.', null]] }) });
+    extres.push({ p: cast, dialeg: () => ({ nom: 'Castanyera', text: 'Castanyes calentes! Si m’ajudes a recollir-les, et pago segons les que agafis. Però vigila les brases!', op: [
+      ['Ajudar (1 €)', () => setTimeout(() => obreMinijoc(Castanyera, 1, (p) => { const g = Math.floor(p / 6); if (g) diners(g); avis(`${p} castanyes · +${g} €`); }), 50)], ['Ara no.', null]] }) });
+    tioCast = [tio, cast];
+  }
   multi = new Multijugador({ escena, models, Persona, capa: $('capa'), camera });
   multi.onDiu = (persona, nom, text, propi, id) => {
     liniaXat(nom, text, { id, propi });
@@ -788,7 +865,7 @@ async function inicia() {
   creaGorra(); creaBici();
   pintaEnrenou(); diners(0); tactil();
   $('carrega').hidden = true; $('menu').hidden = false;
-  window.__octavia = { fites, multi, embolics, extres, fira, converses, gossos, music, opcions, velJ, llums: llumsNadal.mitjos, placa: monestir.placa, campanar: monestir.campanar, transit, noms, coloms, so, estat, jugador, personatges, mon, camera, renderer, escena, vianants, setYaw: (y, p) => { yaw = y; if (p !== undefined) pitch = p; }, camProva: (c) => { camProva = c; }, empeny, interactua, cop };
+  window.__octavia = { historia, vehicles, get minijoc() { return minijoc; }, fites, multi, embolics, extres, fira, converses, gossos, music, opcions, velJ, llums: llumsNadal.mitjos, placa: monestir.placa, campanar: monestir.campanar, transit, noms, coloms, so, estat, jugador, personatges, mon, camera, renderer, escena, vianants, setYaw: (y, p) => { yaw = y; if (p !== undefined) pitch = p; }, camProva: (c) => { camProva = c; }, empeny, interactua, cop };
 }
 inicia().catch(e => { $('carrega-text').textContent = 'No s’ha pogut carregar el joc: ' + e.message; console.error(e); });
 bucle();

@@ -318,7 +318,7 @@ export function construeixBarri(dades, escena) {
     const { a, b } = millor, dx = (b[0] - a[0]) / millor.l, dz = (b[1] - a[1]) / millor.l;
     const nx = -dz, nz = dx;   // normal exterior
     const w = Math.min(3.4, millor.l - 0.4);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 96 / 512), new THREE.MeshStandardMaterial({ map: T.texturaRetol(poi.e, poi.k, poi.n), roughness: 0.6 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 96 / 512), new THREE.MeshStandardMaterial({ map: T.texturaRetol(poi.e, poi.k), roughness: 0.6 }));
     m.position.set(millor.q[0] + nx * 0.06, PB - 0.32, millor.q[1] + nz * 0.06);
     m.rotation.y = Math.atan2(nx, nz);
     grup.add(m);

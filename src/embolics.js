@@ -1,6 +1,7 @@
 // Embolics: petites situacions que apareixen pel barri mentre jugues.
 import * as THREE from 'three';
 import { Gos } from './vida.js';
+import { Fugitiu } from './vehicles.js';
 
 const atz = (a) => a[Math.floor(Math.random() * a.length)];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -9,11 +10,12 @@ export class Embolics {
   // joc: { escena, mon, models, Persona, jugador, vianants, bombolla, avis, diners, puja, marcador, afegeixObjecte, treuObjecte, extres, obreDialeg, placa, so, targeta }
   constructor(joc) {
     this.joc = joc; this.actiu = null; this.t = 22; this.ultim = null; this.fets = 0;
-    this.tipus = { lladre: Lladre, gos: GosEscapat, turista: Turista, repartidor: Repartidor, discussio: Discussio };
+    this.tipus = { lladre: Lladre, gos: GosEscapat, turista: Turista, repartidor: Repartidor, discussio: Discussio, carterista: Carterista, caixes: Caixes };
   }
   marques() { return this.actiu ? this.actiu.marques() : []; }
   update(dt) {
     if (!this.actiu) {
+      if (this.joc.ocupat?.()) return;
       this.t -= dt;
       if (this.t <= 0) this.comenca();
       return;
@@ -281,4 +283,64 @@ class Discussio extends Embolic {
     for (const p of [this.a, this.b]) if (p.bracD && this.fase === 'baralla') p.bracD.rotation.x += Math.sin(this.temps * 5 + (p === this.a ? 0 : 2)) * 0.5 - 0.4;
   }
   marques() { return [{ x: this.a.x, z: this.a.z, color: '#f08c00' }]; }
+}
+
+
+// --------- 6. Carterista en patinet ---------
+class Carterista extends Embolic {
+  constructor(joc, [x, z]) {
+    super(joc, [x, z]);
+    this.victima = this.persona({ tipus: 'home', alcada: 1.75, vestit: { dalt: 0x3a5a7a, baix: 0x2a2a2a, barba: 0x5a4a3a, barret: 0 }, nom: 'Senyor Jaume' }, x, z);
+    const lladre = new joc.Persona(joc.models, { tipus: 'home', alcada: 1.74, vestit: { dalt: 0x222226, baix: 0x2a2a2e, barret: 0x7a1f1f, barba: 0 } });
+    joc.escena.add(lladre.arrel); this.persones.push(lladre); this.lladre = lladre;
+    this.fug = new Fugitiu(joc.escena, joc.transit, 'patinet', x + 4, z, { vmax: 6.6, color: 0x111111, persona: lladre });
+    this.fase = 'fuig';
+    joc.targeta('Carterista en patinet!', 'Li han pres la cartera al senyor Jaume. Agafa una bici o un patinet (E) i acosta’t al lladre.');
+    joc.bombolla(this.victima, 'La cartera! S’emporta la cartera!', 3);
+    this.interactua(this.victima, () => this.fase === 'torna'
+      ? { nom: 'Senyor Jaume', text: 'La meva cartera, amb la foto dels nets i tot! Té, això és per a tu.', op: [['De res!', () => this.acaba('Embolic resolt: cartera recuperada.', 15)]] }
+      : { nom: 'Senyor Jaume', text: 'Ha marxat en patinet per allà! Jo ja no tinc cames per córrer…', op: [['L’atrapo!', null]] });
+  }
+  update(dt) {
+    const { jugador } = this.joc; this.temps += dt;
+    this.victima.anim('Idle'); this.victima.update(dt);
+    if (this.fase === 'fuig') {
+      const d = this.fug.update(dt, jugador);
+      if (d < 2.8) { this.prop = (this.prop || 0) + dt; if (this.prop > 0.9) {
+        this.fase = 'torna'; this.fug.fet = true; this.joc.bombolla(this.lladre, 'Té, té! Pren-la!', 2.5);
+        this.joc.avis('Has recuperat la cartera!'); this.joc.targeta('Carterista en patinet!', 'Torna la cartera al senyor Jaume.');
+        setTimeout(() => { this.fug.treu(); this.lladre.arrel.visible = false; }, 2500);
+      } } else this.prop = 0;
+      if (d > 130 || this.temps > 100) this.acaba('El carterista s’ha escapat.');
+    } else if (dist(jugador, this.victima) < 1.8) this.acaba('Embolic resolt: cartera recuperada.', 15);
+  }
+  marques() { return this.fase === 'fuig' ? [{ x: this.fug.x, z: this.fug.z, color: '#f08c00' }] : [{ x: this.victima.x, z: this.victima.z, color: '#f08c00' }]; }
+  neteja() { super.neteja(); this.fug?.treu(); }
+}
+
+// --------- 7. Caixes escampades: a una furgoneta se li ha obert la porta ---------
+class Caixes extends Embolic {
+  constructor(joc, [x, z]) {
+    super(joc, [x, z]);
+    this.r = this.persona({ tipus: 'home', alcada: 1.8, vestit: { dalt: 0x8a5a2a, baix: 0x3a3028, barret: 0x8a5a2a, barba: 0 }, nom: 'Transportista' }, x, z);
+    this.queden = 5; this.limit = 50;
+    const mat = new THREE.MeshStandardMaterial({ color: 0xb88a55, roughness: 0.9 });
+    for (let k = 0; k < 5; k++) {
+      const a = Math.random() * Math.PI * 2, d = 7 + Math.random() * 16;
+      let [cx, cz] = joc.mon.col.resol(x + Math.cos(a) * d, z + Math.sin(a) * d, 0.5);
+      const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.5), mat); caixa.position.y = 0.2; caixa.rotation.y = a; caixa.castShadow = true;
+      this.objecte(caixa, cx, cz, () => { this.queden--; joc.avis(this.queden ? `Caixa recollida (en queden ${this.queden})` : 'Totes les caixes! Torna-les al transportista.'); return true; });
+    }
+    joc.targeta('Caixes pel carrer!', 'Recull les 5 caixes (E) en 50 segons i torna-les al transportista.');
+    joc.bombolla(this.r, 'Ai, la porta! Totes les caixes per terra!', 3);
+    this.interactua(this.r, () => this.queden ? { nom: 'Transportista', text: `En falten ${this.queden}! Corre, que tinc més entregues.`, op: [['Ara les porto.', null]] }
+      : { nom: 'Transportista', text: 'Les cinc! Ets més ràpida que el meu company. Té, per a un cafè.', op: [['Gràcies!', () => this.acaba('Embolic resolt: caixes recollides.', 8)]] });
+  }
+  update(dt) {
+    this.temps += dt; this.r.anim('Idle'); this.r.update(dt);
+    if (this.queden > 0) { this.joc.crono?.(this.limit - this.temps); if (this.temps > this.limit) { this.joc.crono?.(null); this.acaba('S’ha acabat el temps: el transportista les recull sol.'); } }
+    else { this.joc.crono?.(null); if (dist(this.joc.jugador, this.r) < 1.8) this.acaba('Embolic resolt: caixes recollides.', 8); }
+  }
+  marques() { return this.queden ? this.objs.filter(o => o.obj.visible).map(o => ({ x: o.x, z: o.z, color: '#f08c00' })) : [{ x: this.r.x, z: this.r.z, color: '#f08c00' }]; }
+  neteja() { super.neteja(); this.joc.crono?.(null); }
 }
