@@ -5,6 +5,7 @@ import { construeixBarri } from './mon.js';
 import { carregaModels, Persona, Vianant } from './personatges.js';
 import { GossosAmbAmo, Converses, Fira, Music, SALUTACIONS } from './vida.js';
 import { Embolics } from './embolics.js';
+import { Multijugador, servidorDisponible } from './multijugador.js';
 import { Transit, NomsCarrers, llumsNadal, arbreNadal, terrasses, Coloms, monestir, So } from './ambient.js';
 
 const $ = (id) => document.getElementById(id);
@@ -54,6 +55,7 @@ let mon, models, jugador, vianants = [], personatges = {}, guardes = [], objecte
 const tecles = {};
 let yaw = Math.PI, pitch = 0.32, dist = 5.2, camProva = null;
 const extres = [];           // altres persones amb qui es pot parlar (fira, converses, embolics…)
+let multi = null, apiServidor = null;
 let embolics = null, gossos = null, converses = null, fira = null, music = null;
 // Opcions del jugador
 const opcions = { sens: 1, invY: false, camAuto: true, qualitat: matchMedia('(pointer: coarse)').matches ? 'baixa' : 'alta' };
@@ -390,6 +392,7 @@ function pintaMinimapa() {
   marcsTorres.forEach((m, i) => { if (m && !estat.torresVistes.has(i)) punt([m.x, m.z], '#f4b400', 6); });
   for (const o of objectes) if (o.obj.visible && o.id !== 'embolic') punt([o.x, o.z], '#e63946', 6);
   if (embolics) for (const m of embolics.marques()) punt([m.x, m.z], m.color, 7);
+  if (multi?.actiu) for (const o of multi.altres.values()) punt([o.p.x, o.p.z], '#1f9d55', 4);
   x.restore();
   // jugador al centre
   x.save(); x.translate(W / 2, H / 2); x.rotate(yaw - jugador.rumb);
@@ -458,6 +461,7 @@ function bucle() {
     music?.update(dt, jugador, so);
     if (estat.comencat) embolics?.update(dt);
   }
+  multi?.update(dt, jugador, radiVis);
   if (coloms && !estat.pausa) coloms.update(dt, jugador, tecles.ShiftLeft || tecles.ShiftRight, so);
   {
     const mogut = Math.hypot(jugador.x - ultPos[0], jugador.z - ultPos[1]) / Math.max(dt, 1e-4); ultPos[0] = jugador.x; ultPos[1] = jugador.z;
@@ -615,6 +619,14 @@ function pausa(si) {
   $('menu').hidden = !si;
   if (!si) { renderer.domElement.requestPointerLock?.(); }
 }
+$('comenca').addEventListener('click', () => {
+  if (apiServidor && multi && !multi.volConnectat && $('multi-si').checked) {
+    const nom = ($('multi-nom').value || '').trim().slice(0, 16) || 'Visitant';
+    try { localStorage.setItem('octavia-nom', nom); } catch { }
+    multi.connecta(apiServidor, nom, Math.floor(Math.random() * 8));
+  }
+  if (multi?.volConnectat && !$('multi-si').checked) multi.desconnecta();
+});
 $('comenca').addEventListener('click', () => { so.inicia(); pausa(false); if (!estat.comencat) { estat.comencat = true; avis('Parla amb la gent del barri (E). Busca els punts blaus al mapa.'); } $('comenca').textContent = 'Continua'; });
 function final() {
   $('final').hidden = false; document.exitPointerLock?.();
@@ -694,10 +706,17 @@ async function inicia() {
   embolics = new Embolics({ escena, mon, models, Persona, get jugador() { return jugador; }, vianants, bombolla, avis, diners, puja, marcador,
     afegeixObjecte: (o) => objectes.push(o), treuObjecte: (o) => { objectes = objectes.filter(x => x !== o); }, extres, obreDialeg: obreDialegObj,
     placa: monestir.placa, so, targeta: targetaEmbolic });
+  multi = new Multijugador({ escena, models, Persona, capa: $('capa'), camera });
+  multi.onCanvi = () => {
+    const el = $('online');
+    el.hidden = !multi.actiu;
+    el.textContent = multi.nombre === 1 ? 'En línia · només tu' : `En línia · ${multi.nombre} jugadors`;
+  };
+  servidorDisponible().then((api) => { apiServidor = api; if (api) $('multi-opcions').hidden = false; });
   creaGorra(); creaBici();
   pintaEnrenou(); diners(0); tactil();
   $('carrega').hidden = true; $('menu').hidden = false;
-  window.__octavia = { embolics, extres, fira, converses, gossos, music, opcions, velJ, llums: llumsNadal.mitjos, placa: monestir.placa, campanar: monestir.campanar, transit, noms, coloms, so, estat, jugador, personatges, mon, camera, renderer, escena, vianants, setYaw: (y, p) => { yaw = y; if (p !== undefined) pitch = p; }, camProva: (c) => { camProva = c; }, empeny, interactua, cop };
+  window.__octavia = { multi, embolics, extres, fira, converses, gossos, music, opcions, velJ, llums: llumsNadal.mitjos, placa: monestir.placa, campanar: monestir.campanar, transit, noms, coloms, so, estat, jugador, personatges, mon, camera, renderer, escena, vianants, setYaw: (y, p) => { yaw = y; if (p !== undefined) pitch = p; }, camProva: (c) => { camProva = c; }, empeny, interactua, cop };
 }
 inicia().catch(e => { $('carrega-text').textContent = 'No s’ha pogut carregar el joc: ' + e.message; console.error(e); });
 bucle();
@@ -730,3 +749,6 @@ function aplicaQualitat() {
   aplicaQualitat();
 }
 addEventListener('gamepadconnected', () => avis('Comandament connectat: stick esquerre per caminar, A per parlar, X per empènyer, B per saltar, RT per córrer.'));
+
+// nom per al multijugador
+try { $('multi-nom').value = localStorage.getItem('octavia-nom') || ''; } catch { }

@@ -76,3 +76,9 @@ body.tactil .controls { display: none; }
 .opcions input[type=range] { flex: 1; min-width: 160px; accent-color: var(--vermell); }
 .opcions select { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid #ccc; }
 #tactil .botons { flex-wrap: wrap; justify-content: flex-end; max-width: 180px; }
+
+.multi { display: grid; gap: 8px; margin: 6px 0 0; font-size: .95rem; text-align: left; }
+.multi label { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.multi input[type=text], .multi input:not([type]) { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid #ccc; flex: 1; min-width: 160px; }
+#online { font-size: .85rem; font-weight: 700; color: #1f7a3a; }
+.etiqueta-jugador { position: fixed; left: 0; top: 0; pointer-events: none; background: rgba(20,20,19,.78); color: #fff; font: 700 .78rem var(--font); padding: 2px 8px; border-radius: 99px; white-space: nowrap; }

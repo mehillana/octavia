@@ -33,6 +33,10 @@ També es pot jugar amb comandament (stick esquerre per caminar, A parlar, X emp
 
 Mentre passeges, de tant en tant passa alguna cosa a prop teu: un lladre de bosses, un gos escapat, una turista perduda, un repartidor amb els paquets per terra o dos veïns barallant-se per aparcar. Surten marcats en taronja al minimapa.
 
+## Multijugador
+
+Octavià té multijugador preparat: quan el servidor de la Raspberry Pi de /mehillana estigui obert a internet (l'adreça es posa a `https://mehillana.github.io/servidor.json`), al menú apareixerà l'opció de jugar amb altra gent i veuràs els altres jugadors passejant pel barri, amb el seu nom a sobre i en verd al minimapa. Mentrestant, el joc es juga sol.
+
 ## Com està fet
 
 - El barri es construeix a partir de les dades d’[OpenStreetMap](https://www.openstreetmap.org/copyright) (edificis, carrers, places, arbres i comerços) a `dades/barri.json`.

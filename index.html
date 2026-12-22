@@ -32,6 +32,7 @@
 <div id="hud">
   <div class="esq">
     <div class="xip"><span id="diners">0 €</span></div>
+    <div class="xip" id="online" hidden></div>
     <div class="xip enrenou" title="Enrenou: com més en fas, més Guàrdia Urbana et busca"><span>Enrenou</span><div id="enrenou"></div></div>
     <div id="missio" class="targeta" hidden><b id="missio-titol"></b><span id="missio-text"></span></div>
     <div id="embolic" class="targeta embolic" hidden><b></b><span></span></div>
@@ -67,6 +68,10 @@
     <p class="etiq">Un joc de /mehillana · Sant Cugat del Vallès</p>
     <h1><span>/</span>Octavià</h1>
     <p class="sub">El centre de Sant Cugat, del Monestir a la Torre Blanca. Passeja, parla amb els veïns i ajuda’ls… o fica’t en embolics amb la Guàrdia Urbana.</p>
+    <div id="multi-opcions" class="multi" hidden>
+      <label><input id="multi-si" type="checkbox" checked> Juga amb altra gent connectada</label>
+      <label>El teu nom <input id="multi-nom" maxlength="16" placeholder="com et veuran els altres" autocomplete="nickname"></label>
+    </div>
     <button id="comenca">Comença</button>
     <div class="controls">
       <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> caminar</div>
@@ -100,6 +105,6 @@
   </div>
 </div>
 
-<script src="joc/octavia.min.js?v=3"></script>
+<script src="joc/octavia.min.js?v=4"></script>
 </body>
 </html>
