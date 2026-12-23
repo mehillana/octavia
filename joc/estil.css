@@ -40,8 +40,8 @@ kbd { font-family: var(--mono); font-size: .8em; background: #fff; color: var(--
 
 .pantalla { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 30% 20%, rgba(250,248,244,.92), rgba(242,238,230,.97)); z-index: 10; padding: 20px; }
 #carrega { background: var(--paper); text-align: center; align-content: center; }
-.pantalla h1 { font-size: clamp(3rem, 10vw, 6.5rem); font-weight: 850; font-stretch: 112%; letter-spacing: -.035em; line-height: .95; margin: 8px 0 14px; }
-.pantalla h1 span { color: var(--vermell); }
+.pantalla h1, .pantalla h2 { font-size: clamp(3rem, 10vw, 6.5rem); font-weight: 850; font-stretch: 112%; letter-spacing: -.035em; line-height: .95; margin: 8px 0 14px; }
+.pantalla h1 span, .pantalla h2 span { color: var(--vermell); }
 .caixa { max-width: 640px; }
 .etiq { font-family: var(--mono); font-size: .78rem; text-transform: uppercase; letter-spacing: .12em; color: #6d6a64; margin: 0; }
 .sub { font-size: 1.15rem; color: #4d4b47; line-height: 1.55; }
@@ -110,9 +110,9 @@ body.tactil #xat { bottom: 150px; }
 #minijoc-punts { font: 600 1rem var(--mono); margin: 10px 0 0; min-height: 1.3em; }
 
 .segell15 { display: inline-block; background: #b3262e; color: #fff; font: 800 .8em var(--mono); padding: 2px 8px; border-radius: 8px; letter-spacing: .02em; vertical-align: middle; }
-h1 .segell15 { font-size: .6em; margin-right: 6px; }
+:is(h1,h2) .segell15 { font-size: .6em; margin-right: 6px; }
 .botons-edat { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
 #edat-no { color: inherit; font-weight: 600; }
 #edat { z-index: 12; }
-#edat h1 { font-size: clamp(1.8rem, 5vw, 3rem); }
-.pantalla h1 span.segell15, .pantalla .etiq .segell15, .segell15 { color: #fff; }
+#edat h2 { font-size: clamp(1.8rem, 5vw, 3rem); }
+.pantalla h1 span.segell15, .pantalla h2 span.segell15, .pantalla .etiq .segell15, .segell15 { color: #fff; }
