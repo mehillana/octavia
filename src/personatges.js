@@ -1,9 +1,11 @@
 // Personatges: models de Mixamo (via exemples de three.js) amb animacions compartides.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const carregador = new GLTFLoader();
+carregador.setMeshoptDecoder(MeshoptDecoder);   // els models van comprimits (meshopt + WebP)
 const carrega = (url) => new Promise((res, rej) => carregador.load(url, res, undefined, rej));
 
 // Reorienta una animació d'un esquelet a un altre que té els ossos amb eixos diferents:
@@ -75,7 +77,7 @@ function retarget(srcRoot, dstRoot, clip, nomDst, fps = 30) {
 }
 
 export async function carregaModels(base) {
-  const [noia, soldat, home] = await Promise.all([carrega(base + 'models/Michelle.glb'), carrega(base + 'models/Soldier.glb'), carrega(base + 'models/home.glb')]);
+  const [noia, soldat, home] = await Promise.all([carrega(base + 'models/Michelle.glb?v=2'), carrega(base + 'models/Soldier.glb?v=2'), carrega(base + 'models/home.glb?v=2')]);
   // Només rotacions i sense el maluc: així les animacions del soldat serveixen per a la noia
   const neteja = (c) => { c = c.clone(); c.tracks = c.tracks.filter(t => t.name.endsWith('.quaternion') && !/Hips\.quaternion$/.test(t.name)); return c; };
   const clips = {}, clipsHome = {};
