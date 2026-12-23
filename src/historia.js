@@ -96,6 +96,7 @@ export class Historia {
   // Diàlegs que la història canvia (o null perquè surti el de sempre)
   dialeg(id) {
     const c = this.ctx, e = c.estat;
+    if (!this.tasca && c.ocupat?.()) return id === 'monjo' ? { nom: 'Germà Benet', text: 'Veig que vas atrafegada. Acaba el que estàs fent i torna.', op: [['D’acord.', null]] } : null;
     if (id === 'monjo') return this.dialegBenet();
     if (id === 'guia' && this.cap === 1 && !this.tasca) return { nom: 'Núria, guia de turisme', text: 'Aquesta nit he vist un noi amb una dessuadora groga sortir del claustre amb un paquet sota el braç. Ara mateix ronda pel barri amb un patinet groc… Mira, allà va!', op: [
       ['Ara l’atrapo!', () => this.persecucioBiel()], ['Dona’m un moment.', null]] };

@@ -56,6 +56,18 @@ Algú ha robat del Monestir el capbreu de 1350, el llibre que diu de qui són le
 
 Tots els personatges i l’empresa de la història són inventats.
 
+## La història de la Naget
+
+La Naget és aprenent de la Guàrdia Urbana: bona agent, però massa rebel per al sergent Roca. La trobaràs al centre (punt blau fosc al minimapa). Cinc capítols: el walkie perdut, els lladres de bicis, l’avís anònim, la suspensió i la jura, amb dos finals.
+
+## Amor
+
+Pots sortir amb la Jana (cambrera, 24 anys), en Marc (llibreter, 27) o l’Ona (il·lustradora, 25). Xerra-hi, fes-los regals i convida’ls a cites (porta’ls caminant fins al lloc). Amb prou afecte, els pots demanar per sortir. Pots tenir més d’una parella, però si una et veu en una cita amb una altra, es posa gelosa i potser ho deixa. Tot és blanc: passejos, regals i abraçades. L’afecte es desa al navegador.
+
+## Edat recomanada
+
+**+15.** Violència lleu i sense sang (empentes, atropellaments, persecucions), relacions de parella sense contingut sexual i personatges que desobeeixen l’autoritat. El joc ho avisa abans de començar.
+
 ## Vehicles, missions i minijocs
 
 - **Vehicles**: bicis i patinets de lloguer (1 €) i cotxes compartits (2 €) repartits pel barri. `E` per pujar i baixar, `W`/`S` accelerar i frenar, `Maj` turbo. Si atropelles algú o xoques amb un cotxe, l’enrenou puja.

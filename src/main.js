@@ -10,6 +10,8 @@ import { fites } from './fites.js';
 import { Vehicles } from './vehicles.js';
 import { Historia } from './historia.js';
 import { CagaTio, Castanyera } from './minijocs.js';
+import { HistoriaNaget } from './naget.js';
+import { Amor } from './amor.js';
 import { Transit, NomsCarrers, llumsNadal, arbreNadal, terrasses, Coloms, monestir, So } from './ambient.js';
 
 const $ = (id) => document.getElementById(id);
@@ -103,7 +105,7 @@ $('xat-entrada').addEventListener('keydown', (e) => {
 });
 $('xat-entrada').addEventListener('blur', () => { if (xatObert) setTimeout(() => { if (xatObert && document.activeElement !== $('xat-entrada')) tancaXat(false); }, 150); });
 let embolics = null, gossos = null, converses = null, fira = null, music = null;
-let vehicles = null, historia = null, minijoc = null, ctx = null, tioCast = [];
+let vehicles = null, historia = null, minijoc = null, ctx = null, tioCast = [], naget = null, amor = null;
 // Opcions del jugador
 const opcions = { sens: 1, invY: false, camAuto: true, qualitat: matchMedia('(pointer: coarse)').matches ? 'baixa' : 'alta' };
 try { Object.assign(opcions, JSON.parse(localStorage.getItem('octavia-opcions') || '{}')); } catch { }
@@ -470,7 +472,7 @@ function pintaMinimapa() {
   for (const o of objectes) if (o.obj.visible && o.id !== 'embolic') punt([o.x, o.z], '#e63946', 6);
   if (vehicles) for (const v of vehicles.llista) if (!v.ocupat && Math.hypot(v.x - jugador.x, v.z - jugador.z) < 110) { const [a, b] = fonsMapa.P([v.x, v.z]); x.fillStyle = v.tipus === 'bici' ? '#d6302b' : v.tipus === 'patinet' ? '#1f9d55' : '#2a9d8f'; x.fillRect(a - 3, b - 3, 6, 6); }
   if (embolics) for (const m of embolics.marques()) punt([m.x, m.z], m.color, 7);
-  if (historia) for (const m of historia.marques()) punt([m.x, m.z], m.color, 7);
+  for (const h of [historia, naget, amor]) if (h) for (const m of h.marques()) punt([m.x, m.z], m.color, 7);
   if (vehicles) for (const m of vehicles.marques()) punt([m.x, m.z], m.color, 6);
   if (multi?.actiu) for (const o of multi.altres.values()) punt([o.p.x, o.p.z], '#1f9d55', 4);
   x.restore();
@@ -552,7 +554,7 @@ function bucle() {
   comprovaLlocs();
   if (transit && !estat.pausa) transit.update(dt, jugador, vianants, { cop: (p, dx, dz) => atropella(dx, dz), clàxon: (c) => so.clàxon(Math.max(0.05, 1 - Math.hypot(c.x - jugador.x, c.z - jugador.z) / 40)) });
   if (vehicles?.actual) { const v = vehicles.actual; v.x = jugador.x; v.z = jugador.z; v.sync(); }
-  if (!estat.pausa && !dialeg && !minijoc && estat.comencat) { historia?.update(dt); vehicles?.updatePolicia(dt, detingut); }
+  if (!estat.pausa && !dialeg && !minijoc && estat.comencat) { historia?.update(dt); naget?.update(dt); amor?.update(dt); vehicles?.updatePolicia(dt, detingut); }
   else if (!vehicles?.actual) so.motor?.(0, null);
   if (!estat.pausa) {
     gossos?.update(dt, jugador, mon.col, so);
@@ -740,6 +742,12 @@ function pausa(si) {
   $('menu').hidden = !si;
   if (!si) { renderer.domElement.requestPointerLock?.(); }
 }
+// advertència d'edat (+15) abans de començar
+{
+  let ok = false; try { ok = localStorage.getItem('octavia-15') === '1'; } catch { }
+  if (!ok) { $('edat').hidden = false; $('comenca').disabled = true; }
+  $('edat-si').addEventListener('click', () => { try { localStorage.setItem('octavia-15', '1'); } catch { } $('edat').hidden = true; $('comenca').disabled = false; });
+}
 $('comenca').addEventListener('click', () => {
   if (apiServidor && multi && !multi.volConnectat && $('multi-si').checked) {
     const nom = ($('multi-nom').value || '').trim().slice(0, 16) || 'Visitant';
@@ -828,14 +836,19 @@ async function inicia() {
   }
   embolics = new Embolics({ escena, mon, models, Persona, get jugador() { return jugador; }, vianants, bombolla, avis, diners, puja, marcador,
     afegeixObjecte: (o) => objectes.push(o), treuObjecte: (o) => { objectes = objectes.filter(x => x !== o); }, extres, obreDialeg: obreDialegObj,
-    placa: monestir.placa, so, targeta: targetaEmbolic, transit, crono, ocupat: () => historia?.actiu || !!minijoc });
+    placa: monestir.placa, so, targeta: targetaEmbolic, transit, crono, ocupat: () => !!ctx?.ocupat() });
   ctx = { escena, mon, models, Persona, transit, dades, estat, personatges, LLOCS, extres, so, monestir,
     get jugador() { return jugador; }, get vehicles() { return vehicles; },
     aprop, marcador, avis, diners, missio, bombolla, crono, puja, cop, calma, final, obreDialeg,
     atropellables: () => [...vianants, ...guardes, ...extres.map(e => e.p).filter(p => p instanceof Persona)],
-    detingutHistoria: () => detingut() };
+    detingutHistoria: () => detingut(),
+    ocupat: () => !!(historia?.actiu || naget?.actiu || amor?.actiu || minijoc),
+    llocFira: fc ? [fc.mx + fc.nx * 30, fc.mz + fc.nz * 30] : LLOCS.monjo,
+    llocMercat: (() => { const m = mon.edificis.find(e => /Mercat/.test(e.n || '')); return m ? [m.cx, m.cz] : LLOCS.montse; })() };
   vehicles = new Vehicles(ctx);
   historia = new Historia(ctx);
+  naget = new HistoriaNaget(ctx);
+  amor = new Amor(ctx);
   if (fc) {
     // minijocs a la fira
     const ax = -fc.nz, az = fc.nx, c0 = [fc.mx + fc.nx * 30, fc.mz + fc.nz * 30];
@@ -865,7 +878,7 @@ async function inicia() {
   creaGorra(); creaBici();
   pintaEnrenou(); diners(0); tactil();
   $('carrega').hidden = true; $('menu').hidden = false;
-  window.__octavia = { historia, vehicles, get minijoc() { return minijoc; }, fites, multi, embolics, extres, fira, converses, gossos, music, opcions, velJ, llums: llumsNadal.mitjos, placa: monestir.placa, campanar: monestir.campanar, transit, noms, coloms, so, estat, jugador, personatges, mon, camera, renderer, escena, vianants, setYaw: (y, p) => { yaw = y; if (p !== undefined) pitch = p; }, camProva: (c) => { camProva = c; }, empeny, interactua, cop };
+  window.__octavia = { naget, amor, historia, vehicles, get minijoc() { return minijoc; }, fites, multi, embolics, extres, fira, converses, gossos, music, opcions, velJ, llums: llumsNadal.mitjos, placa: monestir.placa, campanar: monestir.campanar, transit, noms, coloms, so, estat, jugador, personatges, mon, camera, renderer, escena, vianants, setYaw: (y, p) => { yaw = y; if (p !== undefined) pitch = p; }, camProva: (c) => { camProva = c; }, empeny, interactua, cop };
 }
 inicia().catch(e => { $('carrega-text').textContent = 'No s’ha pogut carregar el joc: ' + e.message; console.error(e); });
 bucle();

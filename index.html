@@ -73,11 +73,20 @@
   <p id="carrega-text">Carregant…</p>
 </div>
 
+<div id="edat" class="pantalla" hidden role="dialog" aria-labelledby="edat-titol">
+  <div class="caixa">
+    <p class="etiq">Advertència</p>
+    <h1 id="edat-titol"><span class="segell15">+15</span> Recomanat per a majors de 15 anys</h1>
+    <p class="sub">Octavià conté violència lleu i sense sang (empentes, atropellaments i persecucions amb la Guàrdia Urbana), relacions de parella (cites i gelosia, sense contingut sexual) i personatges que desobeeixen l’autoritat.</p>
+    <div class="botons-edat"><button id="edat-si">Tinc 15 anys o més</button><a id="edat-no" href="https://mehillana.github.io/">Surt</a></div>
+  </div>
+</div>
+
 <div id="menu" class="pantalla" hidden>
   <div class="caixa">
-    <p class="etiq">Un joc de /mehillana · Sant Cugat del Vallès</p>
+    <p class="etiq">Un joc de /mehillana · Sant Cugat del Vallès · <span class="segell15">+15</span></p>
     <h1><span>/</span>Octavià</h1>
-    <p class="sub">El centre de Sant Cugat, del Monestir a la Torre Blanca. Algú ha robat el capbreu de 1350 del Monestir: comença parlant amb el germà Benet. Lloga bicis, patinets i cotxes, fes missions contrarellotge, juga a la fira… o fica’t en embolics amb la Guàrdia Urbana.</p>
+    <p class="sub">El centre de Sant Cugat, del Monestir a la Torre Blanca. Algú ha robat el capbreu de 1350 del Monestir: comença parlant amb el germà Benet. Ajuda la Naget, una aprenent de la Guàrdia Urbana una mica rebel, i surt amb la gent del barri. Lloga bicis, patinets i cotxes, fes missions contrarellotge, juga a la fira… o fica’t en embolics amb la Guàrdia Urbana.</p>
     <div id="multi-opcions" class="multi" hidden>
       <label><input id="multi-si" type="checkbox" checked> Juga amb altra gent connectada</label>
       <label>El teu nom <input id="multi-nom" maxlength="16" placeholder="com et veuran els altres" autocomplete="nickname"></label>
@@ -118,6 +127,6 @@
   </div>
 </div>
 
-<script src="joc/octavia.min.js?v=7"></script>
+<script src="joc/octavia.min.js?v=8"></script>
 </body>
 </html>
