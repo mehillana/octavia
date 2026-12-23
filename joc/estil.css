@@ -115,3 +115,4 @@ h1 .segell15 { font-size: .6em; margin-right: 6px; }
 #edat-no { color: inherit; font-weight: 600; }
 #edat { z-index: 12; }
 #edat h1 { font-size: clamp(1.8rem, 5vw, 3rem); }
+.pantalla h1 span.segell15, .pantalla .etiq .segell15, .segell15 { color: #fff; }
