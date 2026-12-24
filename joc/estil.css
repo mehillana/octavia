@@ -116,3 +116,7 @@ body.tactil #xat { bottom: 150px; }
 #edat { z-index: 12; }
 #edat h2 { font-size: clamp(1.8rem, 5vw, 3rem); }
 .pantalla h1 span.segell15, .pantalla h2 span.segell15, .pantalla .etiq .segell15, .segell15 { color: #fff; }
+
+/* Objectius tàctils d'almenys 24 px */
+input[type=range] { min-height: 24px; }
+input[type=checkbox] { width: 20px; height: 20px; }
