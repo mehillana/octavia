@@ -34,6 +34,10 @@ També es pot jugar amb comandament (stick esquerre per caminar, A parlar, X emp
 
 Mentre passeges, de tant en tant passa alguna cosa a prop teu: un lladre de bosses, un gos escapat, una turista perduda, un repartidor amb els paquets per terra o dos veïns barallant-se per aparcar. Surten marcats en taronja al minimapa.
 
+## Partida desada
+
+El joc desa sol, cada pocs segons, els diners, els encàrrecs acabats i el capítol de les dues històries. En tornar, el botó diu «Continua la partida» i cada capítol es reprèn des del començament (la fuga del capítol 4 es torna a fer des de la reunió). «Comença de zero» ho esborra tot.
+
 ## Multijugador
 
 Octavià té multijugador preparat: quan el servidor de la Raspberry Pi de /mehillana estigui obert a internet (l'adreça es posa a `https://mehillana.github.io/servidor.json`), al menú apareixerà l'opció de jugar amb altra gent i veuràs els altres jugadors passejant pel barri, amb el seu nom a sobre i en verd al minimapa. Amb la tecla T (o el botó Xat al mòbil) pots parlar amb els que tens a prop: el xat amaga paraulotes, telèfons, correus i enllaços, i pots silenciar qualsevol jugador. Mentrestant, el joc es juga sol.

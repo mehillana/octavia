@@ -120,3 +120,6 @@ body.tactil #xat { bottom: 150px; }
 /* Objectius tàctils d'almenys 24 px */
 input[type=range] { min-height: 24px; }
 input[type=checkbox] { width: 20px; height: 20px; }
+/* Botó secundari del menú (Comença de zero) */
+#de-zero { display: inline-block; margin: 10px 0 24px 12px; vertical-align: middle; background: transparent; color: inherit; border: 1px solid currentColor; opacity: .8; font-size: .9rem; padding: 8px 16px; border-radius: 999px; cursor: pointer; min-height: 24px; }
+#de-zero[hidden] { display: none; }

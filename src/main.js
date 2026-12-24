@@ -756,7 +756,58 @@ $('comenca').addEventListener('click', () => {
   }
   if (multi?.volConnectat && !$('multi-si').checked) multi.desconnecta();
 });
-$('comenca').addEventListener('click', () => { so.inicia(); pausa(false); if (!estat.comencat) { estat.comencat = true; avis('El germà Benet t’espera al Monestir. Parla amb la gent (E) i busca els punts blaus al mapa.'); } $('comenca').textContent = 'Continua'; });
+$('comenca').addEventListener('click', () => {
+  so.inicia(); pausa(false);
+  if (!estat.comencat) {
+    estat.comencat = true;
+    if (recuperaPartida()) avis('Partida recuperada: continues on ho havies deixat.');
+    else avis('El germà Benet t’espera al Monestir. Parla amb la gent (E) i busca els punts blaus al mapa.');
+  }
+  $('comenca').textContent = 'Continua';
+});
+
+// --- Partida desada: diners, encàrrecs acabats i capítols de les dues històries ---
+const CLAU_PARTIDA = 'octavia-partida';
+function desaPartida() {
+  if (!estat.comencat || !historia || !naget) return;
+  const acabat = (v, fi) => (v >= fi ? v : 0); // els encàrrecs a mitges es tornen a començar
+  const dades = {
+    v: 1, diners: estat.diners,
+    gorra: acabat(estat.gorra, 3), pa: acabat(estat.pa, 2), bici: acabat(estat.bici, 4), torres: acabat(estat.torres, 3),
+    historia: { cap: historia.cap, cap2fet: !!historia.cap2fet, veins: [...historia.veins] },
+    naget: { cap: naget.cap, proves: naget.proves, finalText: naget.finalText || null },
+  };
+  try { localStorage.setItem(CLAU_PARTIDA, JSON.stringify(dades)); } catch { }
+}
+function recuperaPartida() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(CLAU_PARTIDA) || 'null'); } catch { }
+  if (!d || d.v !== 1) return false;
+  diners(d.diners - estat.diners);
+  Object.assign(estat, { gorra: d.gorra, pa: d.pa, bici: d.bici, torres: d.torres });
+  // Capbreu: cada capítol es reprèn des del començament
+  const h = d.historia || {};
+  historia.cap2fet = !!h.cap2fet; historia.veins = new Set(h.veins || []);
+  const cap = h.cap === 4 ? 3 : h.cap || 0; // la fuga es torna a fer des de la reunió
+  if (cap === 1) { historia.cap = 1; missio('El capbreu desaparegut', 'Parla amb la Núria, la guia, a l’Oficina de Turisme. Diu que va veure alguna cosa.', LLOCS.guia); }
+  else if (cap === 2) { historia.cap = 2; missio('Inversions Puig', historia.cap2fet ? 'Torna al forn: la Montse t’ha d’explicar una cosa.' : 'Qui és aquest Puig? La Montse del forn coneix tothom del barri.', LLOCS.montse); }
+  else if (cap === 3) historia.comencaCap3();
+  else if (cap === 5) { historia.cap = 5; historia.pintaCap5(); }
+  else if (cap >= 6) historia.cap = 6;
+  // Naget: cada capítol comença parlant amb ella (o amb el sergent)
+  const n = d.naget || {};
+  naget.cap = n.cap || 0; naget.proves = n.proves || 0; if (n.finalText) naget.finalText = n.finalText;
+  if (naget.cap === 4) naget.cap = 4; // es continua parlant amb el sergent Roca
+  return true;
+}
+setInterval(desaPartida, 5000);
+addEventListener('pagehide', desaPartida);
+// Comença de zero: esborra la partida desada
+$('de-zero')?.addEventListener('click', () => {
+  if (!confirm('Segur que vols començar de zero? Perdràs els diners i els capítols fets.')) return;
+  try { localStorage.removeItem(CLAU_PARTIDA); localStorage.removeItem('octavia-amor'); } catch { }
+  location.reload();
+});
+try { if (localStorage.getItem(CLAU_PARTIDA)) { const b = $('de-zero'); if (b) b.hidden = false; $('comenca').textContent = 'Continua la partida'; } } catch { }
 function final(text) {
   if (text) $('final-text').textContent = text;
   $('final').hidden = false; document.exitPointerLock?.();
