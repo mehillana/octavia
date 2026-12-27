@@ -123,3 +123,7 @@ input[type=checkbox] { width: 20px; height: 20px; }
 /* Botó secundari del menú (Comença de zero) */
 #de-zero { display: inline-block; margin: 10px 0 24px 12px; vertical-align: middle; background: transparent; color: inherit; border: 1px solid currentColor; opacity: .8; font-size: .9rem; padding: 8px 16px; border-radius: 999px; cursor: pointer; min-height: 24px; }
 #de-zero[hidden] { display: none; }
+
+/* avís: es gaudeix més a l'ordinador (només al mòbil) */
+.avis-pc { display: none; margin: 12px 0 0; padding: 9px 14px; border-radius: 12px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22); font-size: .92rem; line-height: 1.4; }
+@media (hover: none), (max-width: 820px) { .avis-pc { display: block; } }
